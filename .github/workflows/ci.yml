@@ -1,0 +1,22 @@
+name: ci
+on:
+  push:
+  pull_request:
+jobs:
+  example:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --global lawcheck@0.1.0
+      - run: node test/run.mjs --all
+        working-directory: skills/proving-ground/example
+      - run: node test/planted.mjs
+        working-directory: skills/proving-ground/example
+      - name: Every manifest names the version of the changelog
+        run: |
+          version="$(sed -n 's/^## \([0-9][^ ]*\) .*/\1/p' CHANGELOG.md | head -1)"
+          for file in plugin.json .claude-plugin/plugin.json .cursor-plugin/plugin.json .antigravity-plugin/plugin.json; do test "$(jq -r .version "$file")" = "$version"; done
+          test "$(jq -r '.plugins[0].version' .github/plugin/marketplace.json)" = "$version"
