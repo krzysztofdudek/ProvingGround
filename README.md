@@ -20,7 +20,7 @@ With this skill the agent builds the project so that these are hard to write, an
 - **A simulator with worlds.** A world has invented people, a history and a first day. The tests run in it with no delays. You click through the same world as a demo. Agents explore it as invented people and look for what breaks.
 - **Planted faults.** The agent breaks the project on purpose, one fault at a time, and checks that something notices.
 
-The skill also says where to stop. A small tool needs the seven rules for tests and little more.
+The skill also says where to stop. A small tool needs the seven rules for tests and little more. In a project that exists already the agent measures first, changes one area, and leaves alone what works.
 
 ## What a test looks like
 
@@ -46,7 +46,7 @@ To see it work you need Node.js 24, git, and Lawcheck (`npm i -g lawcheck`):
 git clone https://github.com/krzysztofdudek/ProvingGround
 cd ProvingGround/skills/proving-ground/example
 node test/run.mjs          # the tests
-node test/planted.mjs      # 51 planted faults, and who caught each one
+node test/planted.mjs      # plants fault after fault, and says who caught each one
 node sim/main.ts demo      # the demo; it prints the address to open
 ```
 
@@ -94,12 +94,13 @@ I installed it in Claude Code, Copilot and Codex, and a session in each one foun
 Ask your agent for what you want, for example:
 
 - "Make these tests faster."
+- "Hold this project against Proving Ground. What would you do first, and why?"
 - "Set up a simulator for this project, so I can click through a demo."
 - "Start this project so that we can test it in invented worlds."
 
 ## Limits
 
-- The skill is new. The method comes from my own projects.
+- The skill is new. The method comes from my own projects. I had five of them checked against the first version, and this one adds what it lacked for them. None of the five is rebuilt by it yet.
 - The example is in TypeScript. In another language the agent has to rewrite the rules that read code.
 - It is no library. Each project writes its own simulator.
 - The part about exploring agents is a method in text. The example has no driver for them.

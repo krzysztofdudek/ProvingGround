@@ -18,7 +18,7 @@ The driver has few verbs: `look`, `tap <n>`, `type <n> <text>`, `send <file from
 
 1. Start with three to five clickers on a cheap, fast model. Each gets its own world: same description, different seed.
 2. Make them differ in person, goal, device and patience. Put two of them into one world at the same time.
-3. Before the first move check what each agent was given. Stop the round if it has any tool but the driver, a key, or the rules of the person whose machine it runs on.
+3. Before the first move check what each agent was given. Stop the round if it has any tool but the driver (a shell that can run nothing else will do), a key, or the rules of the person whose machine it runs on.
 4. Keep for each one the journal, the moves, a picture after each move and the remarks.
 5. Send the next round where the last one did not go: screens nobody opened, moves nobody made, refusals nobody met.
 
@@ -43,4 +43,4 @@ What the world does on purpose, such as a printer that does not answer, is no fi
 - Each finding ends as a test with a fix, or set aside with a reason.
 - When a round brings nothing new, change the people and the goals before you call the application good.
 
-Clickers find what is broken and what is unclear. They cannot tell the owner whether the product is what he wanted, and they never replace his own click through the demo.
+Clickers find what is broken and what is unclear. They cannot tell whether the product is what its owner wanted, and they never replace the owner's own click through the demo.

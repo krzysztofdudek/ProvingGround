@@ -2,30 +2,43 @@
 
 ## Make a slow suite fast
 
-**1. Measure before you touch anything.** Time on the clock, processor time, the twenty longest tests, how many programs, browsers and databases one run starts, and in what order the files end. Write the numbers down: they are the "before".
+**1. Measure before you touch anything.** Time on the clock, processor time, the twenty longest tests, how many programs, browsers and databases one run starts, and in what order the files end. `time <command>` counts the work of the programs a test started too, except of one that was killed together with its helpers, as browsers are. Write the numbers down: they are the "before".
 
-**2. Look for these five.** Sleeping is the famous one, and often not the biggest. Your numbers say which one is yours.
+**2. Look for these five.** Sleeping is the famous one, and often not the biggest.
 
-| Cause | How it shows | What to do | Measured |
-|---|---|---|---|
-| Starting things anew | many processes; each test takes a second or more and does little | run the code inside the test process; one environment for many tests | Minions: the suite took 9 minutes and not 15 on the clock, 1608 s and not 3237 s added up over all tests. Lawcheck: 219 tests of the whole program took 435 s, 182 tests of its parts 15 s |
-| Double work | the same build, install or made-up file again and again; the same suite on every version at every push | make it once per run and copy it; the full matrix only before a release | Image Studio: the same 13 made-up files were made about 45 times a run, a quarter of its processor time |
-| An idle machine | one long file ends alone; cores without work | longest first; share files out by measured time, never by name; split the longest file | Minions: one part ran 34 minutes and another 20, because files were split by position |
-| Waiting for time | a sleep, a fixed pause, polling | wait for the event, move the clock, hold the operation | Image Studio: 20 pauses of 0.3 s in one file; without them, and with its four screen sizes at once, 17 s became 10 s |
-| A slow seat | the same command is much slower from a service or a hook than from a terminal | give the job that runs the tests normal priority | Image Studio: the same eight files took 10 to 12 s from a background service with normal priority and 34 to 42 s without it |
+| Cause | How it shows | What to do |
+|---|---|---|
+| Starting things anew | many processes; each test takes a second or more and does little | run the code inside the test process, at first still with the real disk; one environment for many tests; a repository or a database made once per run, its folder copied for each test |
+| Double work | the same build, install or made-up file again and again; a hook repeats what has just passed | make it once per run and copy it; keep a passed run under the hash of the clean file tree and the versions it ran on, so that the next one finds it; the full matrix of versions only before a release |
+| An idle machine | one long file ends alone; cores without work; the same command is slower from a service or a hook than from a terminal | longest first, shared out by measured time; split the longest file; normal priority for the job |
+| Waiting for time | a sleep, a fixed pause, polling; time on the clock far above processor time | see "Waiting nobody wrote into the test" |
+| Something left running | the tests are over and the file does not end | a test ends what it started and waits for its end; the run fails when something is left |
 
-**3. Prove that nothing got weaker.** Plant ten or more faults, one at a time, and run the old and the new suite on each (`test/planted.mjs --tests '<command>'`). The new one catches every fault the old one caught. The number of tests has not gone down. Run the new one twenty times in a row, some of them on a busy machine.
+A run cannot end before its longest file, nor before its work divided by its places. Sort and split only while it is far above both.
 
-**4. Keep it fast.** A budget of **processor time**, about three times what the run takes today, fails the run before a commit. A limit on the clock on the wall fails when the machine is busy, and people learn to ignore it. Judge idle time only in runs longer than about ten seconds; more than 15% is a fault of the suite.
+**3. Prove that nothing got weaker.** Plant ten or more faults, one at a time, and run the old and the new suite on each (`test/planted.mjs --tests '<command>'`; with `{files}` in the command only the test files a fault names are asked, where both suites have the same ones). The new one catches every fault the old one caught, and the number of tests has not gone down. Run the new one twenty times in a row, some of them on a busy machine.
 
-Running tests inside one process shows faults that separate processes hid, such as state left behind by a neighbour. In Minions two tests failed that way. Those are findings. Fix them before you compare the times.
+**4. Keep it fast.** Two budgets fail a run: **processor time**, about three times what the run takes today, because a busy machine moves it a little, and the **number of programs** it starts, because processor time does not see their work. A limit on the clock on the wall fails when the machine is busy, and people learn to ignore it. Idle time says where to look and fails nothing: another program on the machine and one a test started look the same.
+
+Tests in one process show faults that separate processes hid, such as state left behind by a neighbour. Those are findings. Fix them before you compare the times.
+
+## Waiting nobody wrote into the test
+
+A rule finds a timer in a test. It does not find these:
+
+- **A limit or a pause in the code under test,** which the test sits out. Hand it in, like the clock. An old loop that rests between two looks gets one function in the clock port, `wait(condition, until)`, and the simulated clock wakes it when it moves. `run.mjs` fails when the tests in memory of one file stand still for a fifth of a second together, and names the longest. A test that started a program is named and not judged.
+- **Proof that something does not happen.** Cause a later thing that must come after it, wait for that, then look: a mark sent behind the event, a second look that the other side reports, the late answer held and released.
+- **An event nobody announces,** or one that somebody else's program sometimes forgets: the end of a process that is not your child, the end of a scroll. Beside the event read a state you can see yourself. Only one helper in `test/driver/` may look again and again. Its limit is shorter than the runner's, and it says what it waited for and what it saw last.
+
+All other deadlines belong to the runner, which cuts whatever hangs.
+
+**A flaky test that will not fail for you:** run it twenty times, half of them on a busy machine. Then force each race you suspect: hold one side, or answer late. When nothing shows it, keep the whole output of the next red run, and say that the cause is not known.
 
 ## What the runner and the rules of the example expect
 
-- `node test/run.mjs` runs `test/behaviour/` and `test/contracts/`. `--all` adds `test/smoke/`, `test/browser/` and the real side of every contract.
-- A test file ends in `.test.ts`. In `test/contracts/` the name of a test on the real side starts with `real `; that is how the run before a commit leaves it out. What several tests share goes into the simulator, not into a helper beside them.
-- A skipped test is printed in every run, so nobody forgets it. Processor time does not see programs that a test starts, so only the run before a commit is judged by it.
-- `test/planted-faults.mjs` holds one fault for each rule and each forbidden direction, one for each promise of the product, and one for each line of a contract.
+- `node test/run.mjs` runs `test/behaviour/` and the simulated side of `test/contracts/`. `--all` adds `test/smoke/`, `test/browser/`, the real side of every contract, and the law over every file. With file names it runs only those, a contract on both sides.
+- A test file ends in `.test.ts`. In `test/contracts/` the name of a test starts with its side and its port, as `real store: …`. That is how the run before a commit leaves the real side out, and all a run knows of what was real. What several tests share goes into the simulator; what drives a program or a browser goes into `test/driver/`.
+- `test/planted-faults.mjs` holds one fault for each rule and each forbidden direction, one for each promise of the product, one for each line of a contract, one for each invariant, and a few in the lines that join the parts. Each fault of the application names the test files that should see it, and only they run. Every run says when a fault no longer finds its text.
 
 ## Where a test belongs
 
@@ -33,13 +46,18 @@ Running tests inside one process shows faults that separate processes hid, such 
 |---|---|---|
 | what the product does, screens' states included | in a world, in memory (`test/behaviour/`) | every commit |
 | that the simulated side behaves like the real one | the port's contract, simulated side | every commit |
-| the real side of a port | the same contract, real side, in a scratch place | before work is handed in; when it costs money, when that adapter changed and before a release |
-| that the shipped program and the demo start and answer | a few whole runs (`test/smoke/`) | before work is handed in |
-| drawing, touch, focus, the browser's storage | a small browser set (`test/browser/`) | before work is handed in |
+| the real side of a port | the same contract, real side, in a scratch place | when its adapter changed, and with the batch; when it costs money, before a release instead |
+| that the shipped program and the demo start and answer | a few whole runs (`test/smoke/`) | with the batch |
+| drawing, touch, focus, the browser's storage | a small browser set (`test/browser/`) | with the batch |
+| what a real model does; what clickers find | `test/evals/`, `test/clickers/` | when somebody asks |
 
 A test that fits an upper row does not go into a lower one. A new test in the browser set names what no test in memory could see.
 
-Deadlines belong to the runner, which cuts whatever hangs. The tests hold none.
+**The batch** is the finished changes that go in together; it may be one. Whoever puts them together runs everything once, on past the first failure, because one failure hides the next. Then each failed file runs on each change alone. It goes back to the change it fails on. When it passes on each alone, the changes disagree with each other, and that is the finding.
+
+**Several operating systems** are no matrix of versions. Many faults show on one system only, so each system you promise gets the batch. A page brings its own font, or every measure differs. What the runner asks the system stands in one place, with an answer for each. A test that cannot run there is printed as skipped, never as passed.
+
+**Looks.** Compare a drawing with a kept picture, and a layout as text: the box and the computed style of every element. First compare a thing with itself; until two runs over the same code agree, the comparison says nothing.
 
 A bug gets its test first, and the test is seen red on the old code.
 

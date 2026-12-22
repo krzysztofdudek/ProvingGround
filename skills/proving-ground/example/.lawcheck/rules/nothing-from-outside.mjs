@@ -1,8 +1,9 @@
 import { PURE_PACKAGES, SCREEN_PACKAGES } from './lib/allowed.mjs';
+import { TYPES } from './lib/project.mjs';
 import { isOwn, outsideNamesOf, sourcesOf } from './lib/tree.mjs';
 
 export async function check({ files: [file] }) {
-  const screen = file.type === 'screen';
+  const screen = file.type === TYPES.screen;
   const allowed = screen ? [...PURE_PACKAGES, ...SCREEN_PACKAGES] : PURE_PACKAGES;
   const imports = (await sourcesOf(file)).filter(({ name }) => name === null || (!isOwn(name) && !allowed.includes(name)));
   return [

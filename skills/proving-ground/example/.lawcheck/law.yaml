@@ -10,6 +10,8 @@ rules:
     why: A hidden clock, timer or random number makes a test wait or pass once and fail the next time.
   refusals-are-returned:
     why: When a refusal is a value, every exception in a run is a fault, and a program can judge a run without a list of exceptions.
+  faults-reach-the-door:
+    why: A fault that somebody swallows looks like an answer; a damaged file read as an empty one is then written over.
   port-has-two-sides:
     why: One suite run on the real and the simulated side is the only proof that the simulator behaves like the world outside.
   app-does-not-know-the-simulator:
@@ -26,7 +28,7 @@ types:
   domain:
     about: What the product knows and decides. Pure.
     paths: ["src/*/domain/**"]
-    rules: [nothing-from-outside, time-and-chance-through-ports, refusals-are-returned, app-does-not-know-the-simulator]
+    rules: [nothing-from-outside, time-and-chance-through-ports, refusals-are-returned, faults-reach-the-door, app-does-not-know-the-simulator]
     may_use: [domain]
   port:
     about: What a use case needs from outside, as a type. One port per file.
@@ -36,7 +38,7 @@ types:
   use-case:
     about: One thing a person can do. Takes its ports as arguments and returns a result or a named refusal.
     paths: ["src/*/use-cases/**"]
-    rules: [nothing-from-outside, time-and-chance-through-ports, refusals-are-returned, app-does-not-know-the-simulator]
+    rules: [nothing-from-outside, time-and-chance-through-ports, refusals-are-returned, faults-reach-the-door, app-does-not-know-the-simulator]
     may_use: [domain, port, use-case]
   screen-state:
     about: What a screen shows and allows, as data.
@@ -51,7 +53,7 @@ types:
   adapter:
     about: The real side of the port its folder is named after.
     paths: ["src/*/adapters/**", "!src/*/adapters/{clock,ids,random}/**"]
-    rules: [port-has-two-sides, time-and-chance-through-ports, app-does-not-know-the-simulator]
+    rules: [port-has-two-sides, time-and-chance-through-ports, faults-reach-the-door, app-does-not-know-the-simulator]
     may_use: [domain, port, adapter]
   adapter-of-time-and-chance:
     about: The only code that asks the machine for the time, an id or a random number.
@@ -61,7 +63,7 @@ types:
   composition:
     about: Puts the application together from ports it is given. The server and the simulator share it.
     paths: ["src/app.ts"]
-    rules: [nothing-from-outside, time-and-chance-through-ports, app-does-not-know-the-simulator]
+    rules: [nothing-from-outside, time-and-chance-through-ports, faults-reach-the-door, app-does-not-know-the-simulator]
     may_use: [domain, port, use-case, screen-state]
   door:
     about: How a call from outside enters the application, such as HTTP. The simulator uses the same doors.
@@ -74,7 +76,7 @@ types:
     rules: [time-and-chance-through-ports, app-does-not-know-the-simulator]
     may_use: [composition, door, adapter, adapter-of-time-and-chance]
 
-  # The simulator. Nothing above may use it, so it never ships.
+  # The simulator. Nothing above may use it.
   simulated-side:
     about: The simulated side of a port, at sim/ports/<area>/<port>.ts.
     paths: ["sim/ports/**"]
@@ -95,6 +97,11 @@ types:
     paths: ["sim/real-sets.ts"]
     rules: [time-and-chance-through-ports, invented-only]
     may_use: [composition, adapter, adapter-of-time-and-chance]
+  real-only:
+    about: The real sides of the ports on the REAL_ONLY list, for every world.
+    paths: ["sim/real-only.ts"]
+    rules: [port-has-two-sides]
+    may_use: [adapter]
   simulator-program:
     about: Starts a world for a person or for clickers.
     paths: ["sim/main.ts"]
@@ -102,9 +109,9 @@ types:
     may_use: [door, simulator, world, real-sets]
   simulator:
     about: Opens a world, moves it, writes its journal and holds it to its invariants.
-    paths: ["sim/*.ts", "!sim/{pace,real-sets,main}.ts"]
+    paths: ["sim/*.ts", "!sim/{pace,real-sets,real-only,main}.ts"]
     rules: [nothing-from-outside, time-and-chance-through-ports, invented-only]
-    may_use: [domain, port, composition, simulated-side, pace, simulator]
+    may_use: [domain, port, composition, simulated-side, pace, simulator, real-only]
 
   # The tests.
   behaviour-test:
@@ -116,12 +123,22 @@ types:
     about: What a port promises, as one suite that runs on its simulated side and, when asked, on its real side.
     paths: ["test/contracts/*/*.test.ts"]
     rules: [port-has-two-sides, tests-never-wait, invented-only]
-    may_use: [domain, port, simulated-side, pace, adapter, adapter-of-time-and-chance, saved-world]
+    may_use: [domain, port, simulated-side, pace, adapter, adapter-of-time-and-chance, saved-world, driver]
   whole-test:
     about: A few runs of the shipped program and of a real browser, from outside.
     paths: ["test/{smoke,browser}/**/*.test.ts"]
     rules: [tests-never-wait, invented-only]
-    may_use: [whole-test]
+    may_use: [whole-test, driver, saved-world]
+  driver:
+    about: Drives the shipped program, a browser or a service from outside. The one place of the tests that may look again and again for what nobody announces.
+    paths: ["test/driver/**"]
+    rules: [invented-only]
+    may_use: [driver]
+  on-demand:
+    about: Evals on the real model and rounds of clickers. Somebody asks for them; no other run holds them.
+    paths: ["test/{evals,clickers}/**"]
+    rules: [invented-only]
+    may_use: [domain, port, use-case, screen-state, composition, adapter, simulator, world, real-sets, driver, on-demand]
   saved-world:
     about: A world as a released version saved it. Never edited afterwards.
     paths: ["test/saved-worlds/*.json"]

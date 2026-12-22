@@ -1,7 +1,7 @@
 {
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "proving-ground",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A skill for coding agents: tests that never wait, and one simulator where the same application code is tested, shown and explored in invented worlds.",
   "author": {
     "name": "Krzysztof Dudek",

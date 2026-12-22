@@ -1,9 +1,15 @@
+import { fault } from './fault.ts';
+
 export type Loan = { tool: string; person: string; from: string; due: string; back?: string };
 export type Shed = { tools: readonly string[]; loans: readonly Loan[] };
 
 export const EMPTY: Shed = { tools: [], loans: [] };
 
-export const openLoan = (shed: Shed, tool: string) => shed.loans.find((loan) => loan.tool === tool && !loan.back);
+export function openLoan(shed: Shed, tool: string): Loan | undefined {
+  const [loan, another] = shed.loans.filter((one) => one.tool === tool && !one.back);
+  if (another) throw fault(`${tool} is lent to ${loan?.person} and to ${another.person} at once`);
+  return loan;
+}
 
 /** A tool is late from the day after its last one. */
 export const isLate = (loan: Loan, now: string) => !loan.back && loan.due.slice(0, 10) < now.slice(0, 10);

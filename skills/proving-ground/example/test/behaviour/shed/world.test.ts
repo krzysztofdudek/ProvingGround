@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { madeUpDays } from '../../../sim/days.ts';
 import { openWorld, play, type Move } from '../../../sim/world.ts';
 import { quietStreet } from '../../../sim/worlds/quiet-street.ts';
 import saved from '../../saved-worlds/0.1.0.json' with { type: 'json' };
@@ -47,6 +48,28 @@ test('moves that began at the same moment play back the same, and a cut journal 
   assert.deepEqual(await Promise.all([live.do({ as: 'Iga', lend: 'Drill', days: 3 }), live.do({ bringBack: 'Drill' })]), ['lent', 'tool-is-in']);
   assert.deepEqual(await play(await openWorld({ description: quietStreet }), live.journal), ['done', 'lent', 'tool-is-in', 'done']);
   assert.deepEqual(await play(await openWorld({ description: quietStreet }), live.journal.slice(0, 3)), ['done', 'still held', 'tool-is-in']);
+});
+
+test('killed while a label is printing, the application goes on from what was saved', async () => {
+  const world = await openWorld({ description: quietStreet });
+  await world.do({ hold: 'printer' });
+  void world.do({ as: 'Iga', lend: 'Drill', days: 3 });
+  await world.pace.reached('printer');
+  const next = await openWorld({ description: quietStreet, saved: await world.state() });
+  assert.equal(await next.do({ as: 'Iga', lend: 'Drill', days: 3 }), 'lent');
+});
+
+test('in a hundred made-up lives what must always hold holds', async () => {
+  for (let seed = 1; seed <= 100; seed += 1) {
+    const world = await openWorld({ description: quietStreet, seed });
+    await play(world, madeUpDays(quietStreet, seed)).catch((broken) => { throw new Error(`${broken.message}\nseed ${seed}, played: ${JSON.stringify(world.journal)}`); });
+  }
+});
+
+test('a damaged record is a fault, and never an answer', async () => {
+  const twice = { tool: 'Drill', person: 'Iga', from: '2031-03-08T09:00:00.000Z', due: '2031-03-15T09:00:00.000Z' };
+  const world = await openWorld({ description: quietStreet, saved: { tools: ['Drill'], loans: [twice, { ...twice, person: 'Olek' }] } });
+  await assert.rejects(world.app.bringBack('Drill'), { name: 'Fault' });
 });
 
 test('a world saved by version 0.1.0 opens, and its tools can come back', async () => {

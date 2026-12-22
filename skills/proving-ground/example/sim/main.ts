@@ -25,8 +25,7 @@ async function serve(mode: string, seed: number, set: RealSet, port: number) {
   const button = (name: string, value: string, says: string) => `<button name="${name}" value="${value}">${says}</button>`;
   const plain = (text: string) => text.replace(/[&<>]/g, (sign) => `&#${sign.charCodeAt(0)};`);
   const before = world.labels.length;
-  const around = () => `<aside style="border:1px solid;padding:1em"><b>This is a demo. Nothing here is real life.</b> ${world.what}
-<form method="post" action="/world">${button('time', '1', 'next day')}${world.simulated.includes('printer') ? ` ${button('printer', 'away', 'printer away')} ${button('printer', 'back', 'printer back')}` : ''}</form>
+  const around = () => `<aside style="border:1px solid;padding:1em"><form method="post" action="/world">${button('time', '1', 'next day')}${world.simulated.includes('printer') ? ` ${button('printer', 'away', 'printer away')} ${button('printer', 'back', 'printer back')}` : ''}</form>
 Printed since the start: ${world.labels.slice(before).map(plain).join(' · ') || 'nothing'}</aside>`;
   const { address } = await openDoor(world.app, port, {
     page: (html) => html.replace('<body>', () => `<body>${around()}`),

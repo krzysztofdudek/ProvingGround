@@ -1,15 +1,22 @@
 // The faults that test/planted.mjs plants, one at a time. Rewrite both lists for the project: for the law one fault per
-// rule and per forbidden direction, for the application one per promise of the product and one per line of a contract.
+// rule and per forbidden direction, for the application one per promise of the product, one per line of a contract, one per
+// invariant, and a few in the lines that join the parts.
 //
 // `add` puts lines at the end of a file or makes a new one, `swap` replaces a text that must be there, `drop` removes
-// the file, `files` writes several, `rename` renames a word in every file of `within`.
+// the file, `files` writes several, `rename` renames a word in every file of `within`. A fault without `by` is a clean case,
+// which must be left alone.
 
 const LEND = 'src/shed/use-cases/lend-tool.ts';
 const SHED = 'src/shed/domain/shed.ts';
 const BOARD = 'src/shed/screens/board.ts';
 const STORE = 'src/shed/adapters/store/file.ts';
 const LENDING = 'test/behaviour/shed/lending.test.ts';
+const WORLD = 'test/behaviour/shed/world.test.ts';
 const CONTRACT = 'test/contracts/shed/store.test.ts';
+const PRINTERS = 'test/contracts/shed/printer.test.ts';
+const PROGRAMS = 'test/smoke/programs.test.ts';
+const LAWS = '.lawcheck/law.yaml';
+const ALLOWED = '.lawcheck/rules/lib/allowed.mjs';
 
 /** `by` is the rule or code of Lawcheck that must name the file `at`, or `seen` when it names another one. */
 export const LAW = [
@@ -32,25 +39,48 @@ export const LAW = [
   { what: 'a screen starts a timer', at: BOARD, add: 'export const later = (run: () => void) => setTimeout(run, 300);', by: 'time-and-chance-through-ports' },
   { what: 'the domain rolls a die', at: SHED, add: 'export const lucky = () => Math.random() < 0.5;', by: 'time-and-chance-through-ports' },
   { what: 'an adapter makes up an id', at: STORE, add: "import { randomUUID as id } from 'node:crypto';", by: 'time-and-chance-through-ports' },
+  { what: 'a use case reads the new clock of the language', at: LEND, swap: ['clock.now()', 'Temporal.Now.instant().toString()'], by: 'time-and-chance-through-ports' },
+  { what: 'an adapter starts a timer by a name in quotes', at: STORE, add: "globalThis['setTimeout'](() => {}, 300);", by: 'time-and-chance-through-ports' },
   { what: 'a refusal is thrown', at: LEND, swap: ["return refuse('no-such-tool')", "throw new Error('no such tool')"], by: 'refusals-are-returned' },
   { what: 'a refusal is a rejected promise', at: LEND, swap: ["return refuse('no-such-tool')", "return Promise.reject(new Error('no such tool'))"], by: 'refusals-are-returned' },
+  { what: 'a refusal is thrown as a fault of its own making', at: LEND, add: 'const fault = (why: string) => new Error(why);\nexport const stop = () => { throw fault(\'no such tool\'); };', by: 'refusals-are-returned' },
+  { what: 'a use case swallows a fault', at: LEND, add: 'export const quietly = async (store: Store) => { try { return await store.read(); } catch { return undefined; } };', by: 'faults-reach-the-door' },
+  { what: 'a use case swallows a fault of a promise', at: LEND, add: 'export const softly = (store: Store) => store.read().catch(() => undefined);', by: 'faults-reach-the-door' },
+  { what: 'a damaged file is read as an empty one', at: STORE, swap: ["      if ((error as { code?: string }).code === 'ENOENT') return EMPTY;\n      throw error;", '      return EMPTY;'], by: 'faults-reach-the-door' },
   { what: 'a new port with nothing behind it', at: 'src/shed/ports/mail.ts', add: 'export type Mail = { send(to: string): Promise<void> };', by: 'port-has-two-sides' },
   { what: 'a port loses its simulated side', at: 'sim/ports/shed/printer.ts', drop: true, seen: 'src/shed/ports/printer.ts', by: 'port-has-two-sides' },
+  { what: 'an adapter that lies in no folder of a port', at: 'src/shed/adapters/mail.ts', add: 'export const mail = {};', by: 'port-has-two-sides' },
   { what: 'an adapter without a port', at: 'src/shed/adapters/mail/smtp.ts', add: 'export const mail = {};', by: 'port-has-two-sides' },
   { what: 'a contract that runs on one side only', at: CONTRACT, swap: ["contract('real', async (t) => fileStore(await folderFor(t)));", "/* contract('real', async (t) => fileStore(await folderFor(t))); */"], by: 'port-has-two-sides' },
+  { what: 'a contract whose real side is the simulated one', at: CONTRACT, swap: ["contract('real', async (t) => fileStore(await folderFor(t)));", "contract('real', async () => memoryStore());"], by: 'port-has-two-sides' },
+  { what: 'the simulator takes a real side that is not on the real-only list', at: 'sim/real-only.ts', add: "export { fileStore } from '../src/shed/adapters/store/file.ts';", by: 'port-has-two-sides' },
+  { what: 'an adapter asks for the mode in quotes', at: STORE, add: "export const kind = (mode: string) => mode === 'demo' ? 1 : 2;", by: 'app-does-not-know-the-simulator' },
   { what: 'an adapter asks whether it is simulated', at: STORE, add: "export const quiet = process.env.SIMULATED === 'yes';", by: 'app-does-not-know-the-simulator' },
   { what: 'a screen knows of a demo', at: BOARD, add: "export const mark = (options: { demo: boolean }) => options.demo ? '!' : '';", by: 'app-does-not-know-the-simulator' },
+  { what: 'a program knows the simulator by its path, and the simulator lies in another folder', at: LAWS, swap: ['paths: ["sim/*.ts", ', 'paths: ["sim/*.ts", "stage/*.ts", '], files: { 'stage/world.ts': 'export {};', 'src/main.ts': "export const other = 'stage/world.ts';" }, seen: 'src/main.ts', by: 'app-does-not-know-the-simulator' },
+  { what: 'the law no longer finds the simulator', at: LAWS, swap: ['paths: ["sim/*.ts", ', 'paths: ["simulator/*.ts", '], seen: 'src/app.ts', by: 'app-does-not-know-the-simulator' },
   { what: 'a test of behaviour sleeps', at: LENDING, add: 'await new Promise((resolve) => setTimeout(resolve, 50));', by: 'tests-never-wait' },
   { what: 'a test sleeps under another name', at: LENDING, add: 'const later = setTimeout;', by: 'tests-never-wait' },
   { what: 'a test of the whole program sleeps', at: 'test/smoke/programs.test.ts', add: "import { setTimeout as pause } from 'node:timers/promises';", by: 'tests-never-wait' },
   { what: 'a test sleeps in a shell', at: CONTRACT, add: "import { execSync } from 'node:child_process';\nexecSync('sleep 1');", by: 'tests-never-wait' },
+  { what: 'a test starts the program sleep', at: CONTRACT, add: "import { execFileSync } from 'node:child_process';\nexecFileSync('sleep', ['1']);", by: 'tests-never-wait' },
+  { what: 'a test turns round until the clock says so', at: CONTRACT, add: 'const until = Date.now() + 500;\nwhile (Date.now() < until);', by: 'tests-never-wait' },
+  { what: 'a test sends a page a pause as text', at: PROGRAMS, add: "export const rest = 'new Promise((done) => setTimeout(done, 900))';", by: 'tests-never-wait' },
+  { what: 'a test waits through a helper', at: PROGRAMS, add: "import { wait } from '../driver/program.ts';\nawait wait(900);", by: 'tests-never-wait' },
+  { what: 'a test waits through a helper for a length with a name', at: PROGRAMS, add: "import { wait, LONG } from '../driver/program.ts';\nawait wait(LONG);", by: 'tests-never-wait' },
+  { what: 'a test sleeps in a shell in a shell', at: CONTRACT, add: "import { execSync } from 'node:child_process';\nexecSync(\"sh -c 'sleep 1'\");", by: 'tests-never-wait' },
+  { what: 'a test of behaviour drives a program', at: LENDING, add: "import { started } from '../../driver/program.ts';", by: 'forbidden-use' },
   { what: 'a test of behaviour starts a program', at: LENDING, add: "import { execFileSync } from 'node:child_process';", by: 'tests-start-nothing' },
   { what: 'a test of behaviour calls the network', at: LENDING, add: "await fetch('http://127.0.0.1:4600');", by: 'tests-start-nothing' },
   { what: 'a world names an address that could be real', at: 'sim/worlds/quiet-street.ts', add: "export const printer = 'https://print.a-shed-nobody-registered.com/jobs';", by: 'invented-only' },
+  { what: 'a world names a host without a scheme', at: 'sim/worlds/quiet-street.ts', add: "export const printer = 'print.a-shed-nobody-registered.com';", by: 'invented-only' },
   { what: 'a world names a machine of a private network', at: 'sim/worlds/quiet-street.ts', add: "export const printer = '10.1.2.3:9100';", by: 'invented-only' },
   { what: 'a world holds a telephone number that could be real', at: 'sim/worlds/quiet-street.ts', add: "export const mira = '+999 555 010 020';", by: 'invented-only' },
   { what: 'the demo takes a key of the machine', at: 'sim/real-sets.ts', add: 'export const KEY = process.env.PRINTER_KEY;', by: 'invented-only' },
-  { what: 'nothing: the project as it is' },
+  { what: 'the demo imports the environment of the machine', at: 'sim/main.ts', add: "import { env } from 'node:process';", by: 'invented-only' },
+  { what: 'the demo takes the environment apart', at: 'sim/main.ts', add: 'const {\n  env,\n} = process;', by: 'invented-only' },
+  { what: 'a simulator in another folder reads the environment', at: LAWS, swap: ['paths: ["sim/real-sets.ts"]', 'paths: ["sim/real-sets.ts", "stage/real-sets.ts"]'], files: { 'stage/real-sets.ts': 'export const KEY = process.env.PRINTER_KEY;' }, seen: 'stage/real-sets.ts', by: 'invented-only' },
+  { what: 'a known place without a reason', at: ALLOWED, swap: ['KNOWN_PLACES = {}', "KNOWN_PLACES = { 'print.a-shed-nobody-registered.com': '' }"], files: { 'sim/worlds/city.ts': "export const printer = 'https://print.a-shed-nobody-registered.com/jobs';" }, seen: 'sim/worlds/city.ts', by: 'invented-only' },
   { what: 'nothing: a new feature area, with no word of it in the law', files: {
     'src/keys/domain/key.ts': 'export type Key = { hook: string };\nexport const simulateCost = (days: number) => Math.max(1, days);',
     'src/keys/ports/lock.ts': "import type { Key } from '../domain/key.ts';\nexport type Lock = { open(key: Key): Promise<'open' | 'stuck'> };",
@@ -60,27 +90,45 @@ export const LAW = [
     'sim/ports/keys/lock.ts': "import type { Lock } from '../../../src/keys/ports/lock.ts';\nexport const easyLock = (): Lock => ({ open: async () => 'open' });",
     'test/contracts/keys/lock.test.ts': "import assert from 'node:assert/strict';\nimport test from 'node:test';\nimport { easyLock } from '../../../sim/ports/keys/lock.ts';\nimport { doorLock } from '../../../src/keys/adapters/lock/door.ts';\nimport type { Lock } from '../../../src/keys/ports/lock.ts';\nfunction contract(side: string, make: () => Lock) {\n  test(`${side} lock: answers`, async () => { assert.ok(await make().open({ hook: 'one' })); });\n}\n[1].forEach(() => {\n  contract('simulated', easyLock);\n  contract('real', () => doorLock(1));\n});",
   } },
-  { what: 'nothing: a port on the real-only list, with a reason', files: {
+  { what: 'nothing: a port on the real-only list, with a reason, in a world of a test', files: {
     'src/shed/ports/barcode.ts': 'export type Barcode = { draw(text: string): string };',
     'src/shed/adapters/barcode/bars.ts': "import type { Barcode } from '../../ports/barcode.ts';\nexport const bars: Barcode = { draw: (text) => text.replace(/./g, '|') };",
-  }, at: '.lawcheck/rules/lib/allowed.mjs', swap: ['REAL_ONLY = {}', "REAL_ONLY = { 'shed/barcode': 'draws in memory and reaches nothing' }"] },
+    'sim/real-only.ts': "export { bars } from '../src/shed/adapters/barcode/bars.ts';",
+    'sim/labels.ts': "import { bars } from './real-only.ts';\nexport const labelOf = (tool: string) => bars.draw(tool);",
+    'test/behaviour/shed/labels.test.ts': "import assert from 'node:assert/strict';\nimport test from 'node:test';\nimport { labelOf } from '../../../sim/labels.ts';\ntest('a label has a bar for each letter', () => { assert.equal(labelOf('Saw'), '|||'); });",
+  }, at: ALLOWED, swap: ['REAL_ONLY = {}', "REAL_ONLY = { 'shed/barcode': 'draws in memory and reaches nothing' }"] },
+  { what: 'nothing: a place the product knows by name, with a reason', files: { 'sim/worlds/city.ts': "export const printer = 'https://print.a-shed-nobody-registered.com/jobs';" }, at: ALLOWED, swap: ['KNOWN_PLACES = {}', "KNOWN_PLACES = { 'print.a-shed-nobody-registered.com': 'the one maker whose labels the shed prints' }"] },
+  { what: 'nothing: a word of the product that sounds like a simulator, with a reason', files: { 'src/shed/domain/visit.ts': "export const demo = 'a neighbour shows how the saw works';" }, at: ALLOWED, swap: ['OWN_WORDS = {}', "OWN_WORDS = { demo: 'the visit where a tool is shown' }"] },
+  { what: 'nothing: what was not expected is thrown again, and a socket has a limit that is handed in', files: {
+    'src/shed/use-cases/read-list.ts': "import { refuse } from '../domain/shed.ts';\nimport { fault } from '../domain/fault';\nexport function readList(text: string) {\n  if (text === undefined) throw fault('nothing to read');\n  try { return JSON.parse(text) as string[]; } catch (error) { if (error instanceof SyntaxError) return refuse('no-such-tool'); throw error; }\n}",
+    'src/shed/adapters/store/socket.ts': "import { connect } from 'node:net';\nexport const reach = (port: number, limit: number) => connect(port).setTimeout(limit);",
+  } },
+  { what: 'nothing: an expected failure is caught and says so, and dates are reckoned with', at: SHED, add: "export function toolsOf(text: string) { try { return JSON.parse(text) as string[]; } catch { /* people paste anything here */ return refuse('no-such-tool'); } }\nexport const parts = (day: string) => [Temporal.PlainDate.from(day), Math.max(1, Date.parse(day))];" },
 ];
 
-/** `by` is a part of the name of a test that must fail. */
+/** `tests` are the files that should notice, and only they run. `by` is a part of what they must say: the name of the test, or the invariant that broke. */
 export const APPLICATION = [
-  { what: 'the answer of the store is ignored', at: LEND, swap: ["return await store.addLoan(loan) === 'added' ? done(loan) : refuse('tool-is-out');", 'await store.addLoan(loan); return done(loan);'], by: 'two people ask for one tool' },
-  { what: 'a tool is late on its last day', at: SHED, swap: ['loan.due.slice(0, 10) < now.slice(0, 10)', 'loan.due < now'], by: 'a tool turns late' },
-  { what: 'a missing printer is not noticed', at: LEND, swap: ["=== 'away'", "=== 'broken' as string"], by: 'without the printer' },
-  { what: 'a name is put on the page as it is', at: BOARD, swap: ['<b>${plain(tool)}</b>', '<b>${tool}</b>'], by: 'a name that holds a tag' },
-  { what: 'a field of the saved state gets another name', rename: ['due', 'backBy'], within: ['src', 'sim', 'test/contracts'], by: 'a world saved by version 0.1.0' },
-  { what: 'the file of the store gets another shape', at: STORE, swap: ["JSON.parse(await readFile(path, 'utf8'))", "JSON.parse(await readFile(path, 'utf8')).shed"], by: 'real store: opens the file that version 0.1.0 saved' },
-  { what: 'the real store lends one tool twice', at: STORE, swap: ["if (openLoan(shed, loan.tool)) return 'tool-is-out';", ''], by: 'real store: of two loans' },
-  { what: 'the real store forgets to take turns', at: STORE, swap: ['last.then(work, work)', 'work()'], by: 'real store: of two loans' },
-  { what: 'coming back rewrites the days of older loans', at: STORE, swap: ['loan.tool === tool && !loan.back', 'loan.tool === tool'], by: 'real store: a tool goes out' },
-  { what: 'the simulated store lends one tool twice', at: 'sim/ports/shed/store.ts', swap: ["if (openLoan(shed, loan.tool)) return 'tool-is-out';", ''], by: 'simulated store: of two loans' },
-  { what: 'one label writes over another', at: 'src/shed/adapters/printer/spool.ts', swap: ["{ flag: 'wx' }", '{}'], by: 'real printer: two labels' },
-  { what: 'the journal forgets what overlapped', at: 'sim/world.ts', swap: ["journal.push({ release: 'printer' });", ''], by: 'moves that overlapped' },
-  { what: 'the page sends a loan to an address nobody answers', at: 'src/doors/http.ts', swap: ["path === '/lend'", "path === '/borrow'"], by: 'the program that ships' },
-  { what: 'the demo does not move its day', at: 'sim/main.ts', swap: ["if (form.get('time'))", "if (form.get('day'))"], by: 'the demo says' },
-  { what: 'nothing: the project as it is' },
+  { what: 'the answer of the store is ignored', at: LEND, swap: ["return await store.addLoan(loan) === 'added' ? done(loan) : refuse('tool-is-out');", 'await store.addLoan(loan); return done(loan);'], tests: [LENDING], by: 'two people ask for one tool' },
+  { what: 'a loan is saved before its label is printed', at: LEND, swap: ['  if (await printer.print(', '  await store.addLoan(loan);\n  if (await printer.print('], tests: [WORLD], by: 'killed while a label is printing' },
+  { what: 'a tool is late on its last day', at: SHED, swap: ['loan.due.slice(0, 10) < now.slice(0, 10)', 'loan.due < now'], tests: [LENDING], by: 'a tool turns late' },
+  { what: 'a damaged record passes for a loan', at: SHED, swap: ['if (another) throw', 'if (another && !loan) throw'], tests: [WORLD], by: 'a damaged record' },
+  { what: 'a missing printer is not noticed', at: LEND, swap: ["=== 'away'", "=== 'broken' as string"], tests: [LENDING], by: 'without the printer' },
+  { what: 'a name is put on the page as it is', at: BOARD, swap: ['<b>${plain(tool)}</b>', '<b>${tool}</b>'], tests: [LENDING], by: 'a name that holds a tag' },
+  { what: 'a field of the saved state gets another name', rename: ['due', 'backBy'], within: ['src', 'sim', 'test/contracts'], tests: [WORLD], by: 'a world saved by version 0.1.0' },
+  { what: 'the file of the store gets another shape', at: STORE, swap: ["JSON.parse(await readFile(path, 'utf8'))", "JSON.parse(await readFile(path, 'utf8')).shed"], tests: [CONTRACT], by: 'real store: opens the file that version 0.1.0 saved' },
+  { what: 'the real store lends one tool twice', at: STORE, swap: ["if (openLoan(shed, loan.tool)) return 'tool-is-out';", ''], tests: [CONTRACT], by: 'real store: of two loans' },
+  { what: 'the real store forgets to take turns', at: STORE, swap: ['last.then(work, work)', 'work()'], tests: [CONTRACT], by: 'real store: of two loans' },
+  { what: 'coming back rewrites the days of older loans', at: STORE, swap: ['loan.tool === tool && !loan.back', 'loan.tool === tool'], tests: [CONTRACT], by: 'real store: a tool goes out' },
+  { what: 'the simulated store lends one tool twice', at: 'sim/ports/shed/store.ts', swap: ["if (openLoan(shed, loan.tool)) return 'tool-is-out';", ''], tests: [CONTRACT], by: 'simulated store: of two loans' },
+  { what: 'a tool stands in two places', at: 'sim/ports/shed/store.ts', swap: ["if (openLoan(shed, loan.tool)) return 'tool-is-out';", ''], tests: [WORLD], by: 'a tool is in one place' },
+  { what: 'a loan that ends is thrown away', at: 'sim/ports/shed/store.ts', swap: ['shed.loans.map((loan) => loan.tool === tool && !loan.back ? { ...loan, back } : loan)', 'shed.loans.filter((loan) => loan.tool !== tool || loan.back)'], tests: [WORLD], by: 'nothing is lost' },
+  { what: 'one label writes over another', at: 'src/shed/adapters/printer/spool.ts', swap: ["{ flag: 'wx' }", '{}'], tests: [PRINTERS], by: 'real printer: two labels' },
+  { what: 'the journal forgets what overlapped', at: 'sim/world.ts', swap: ["journal.push({ release: 'printer' });", ''], tests: [WORLD], by: 'moves that overlapped' },
+  { what: 'the code under a test holds a pause', at: 'sim/world.ts', swap: ['factor = 0,', 'factor = 0.1,'], tests: [LENDING], by: 'stood still' },
+  { what: 'the page sends a loan to an address nobody answers', at: 'src/doors/http.ts', swap: ["path === '/lend'", "path === '/borrow'"], tests: [PROGRAMS], by: 'the program that ships' },
+  { what: 'the program that ships mixes up its two folders', at: 'src/main.ts', swap: ['spoolPrinter(spool)', 'spoolPrinter(data)'], tests: [PROGRAMS], by: 'the program that ships' },
+  { what: 'the demo does not move its day', at: 'sim/main.ts', swap: ["if (form.get('time'))", "if (form.get('day'))"], tests: [PROGRAMS], by: 'the demo lends a tool' },
+  { what: 'a test keeps the others from running', at: LENDING, swap: ["test('what cannot be done", "test.only('what cannot be done"], tests: [LENDING], by: 'holds an "only"' },
+  { what: 'a test of a contract does not say which side it runs on', at: PRINTERS, swap: ['`${side} printer: every label', '`the printer: every label'], tests: [PRINTERS], by: 'has to start with its side' },
+  { what: 'a test leaves its program running', at: 'test/driver/program.ts', swap: ['program.kill(); await ended;', ''], tests: [PROGRAMS], by: 'left running' },
 ];

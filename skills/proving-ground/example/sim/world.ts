@@ -1,5 +1,6 @@
 import { makeApp, type App, type Ports, type Shown } from '../src/app.ts';
 import { daysAfter, type Shed } from '../src/shed/domain/shed.ts';
+import { chanceOf } from './chance.ts';
 import { makePace, type Pace } from './pace.ts';
 import { heldClock } from './ports/shared/clock.ts';
 import { paperPrinter } from './ports/shed/printer.ts';
@@ -153,12 +154,6 @@ async function livedIn(app: App, clock: ReturnType<typeof heldClock>, { people, 
     clock.to(daysAfter(first, backAfter - daysAgo));
     await app.bringBack(lend);
   }
-}
-
-/** Whole numbers below a limit from a seed, the same ones every time. */
-function chanceOf(seed: number) {
-  let state = seed % 2147483647 || 1;
-  return (below: number) => { state = state * 48271 % 2147483647; return state % below; };
 }
 
 /** Plays a journal in a world, and gives what each move was answered. In a journal that was cut a move can stay held. */
