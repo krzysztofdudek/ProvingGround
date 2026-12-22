@@ -50,13 +50,19 @@ test('moves that began at the same moment play back the same, and a cut journal 
   assert.deepEqual(await play(await openWorld({ description: quietStreet }), live.journal.slice(0, 3)), ['done', 'still held', 'tool-is-in']);
 });
 
-test('killed while a label is printing, the application goes on from what was saved', async () => {
+for (const [operation, what, move, answer] of [
+  ['printer', 'loan', { as: 'Iga', lend: 'Drill', days: 3 }, 'lent'],
+  ['store', 'loan', { as: 'Iga', lend: 'Drill', days: 3 }, 'lent'],
+  ['store', 'return', { bringBack: 'Ladder' }, 'back'],
+] as const) test(`killed at the ${operation} in a ${what}, nobody was told that it is done, and it can be done again`, async () => {
   const world = await openWorld({ description: quietStreet });
-  await world.do({ hold: 'printer' });
-  void world.do({ as: 'Iga', lend: 'Drill', days: 3 });
-  await world.pace.reached('printer');
+  let told = false;
+  await world.do({ hold: operation });
+  void world.do(move).then(() => { told = true; });
+  await world.pace.reached(operation);
   const next = await openWorld({ description: quietStreet, saved: await world.state() });
-  assert.equal(await next.do({ as: 'Iga', lend: 'Drill', days: 3 }), 'lent');
+  assert.equal(await next.do(move), answer);
+  assert.equal(told, false);
 });
 
 test('in a hundred made-up lives what must always hold holds', async () => {

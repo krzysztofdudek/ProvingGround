@@ -5,6 +5,7 @@ import { makePace, type Pace } from './pace.ts';
 import { heldClock } from './ports/shared/clock.ts';
 import { paperPrinter } from './ports/shed/printer.ts';
 import { memoryStore } from './ports/shed/store.ts';
+import { ALWAYS_REAL } from './real-only.ts';
 
 /** What a world is made of. Everything in it is invented. */
 export type WorldDescription = {
@@ -25,8 +26,10 @@ export type Move =
   | { bringBack: string }
   | { time: number }
   | { printer: 'away' | 'back' }
-  | { hold: 'printer' }
-  | { release: 'printer' };
+  | { hold: Operation }
+  | { release: Operation };
+/** What can stand still halfway: a label, and every write of the store. */
+export type Operation = 'printer' | 'store';
 
 export type WorldAsk = {
   description: WorldDescription;
@@ -76,7 +79,7 @@ export type World = {
   state(): Promise<Shed>;
 };
 
-export async function openWorld({ description, seed = 1, firstDay = '2031-03-10', factor = 0, real = {}, saved, onJournal, wait }: WorldAsk): Promise<World> {
+export async function openWorld({ description, seed = 1, firstDay = '2031-03-10', factor = 0, real: chosen = {}, saved, onJournal, wait }: WorldAsk): Promise<World> {
   const first = `${firstDay}${MORNING}`;
   const clock = heldClock(first);
   const journal: Move[] = [];
@@ -91,7 +94,9 @@ export async function openWorld({ description, seed = 1, firstDay = '2031-03-10'
     journal.push({ release: 'printer' });
     onJournal?.(journal);
   });
-  const ports: Ports = { clock, store: memoryStore(saved), printer, ...real };
+  const real: Partial<Ports> = { ...ALWAYS_REAL, ...chosen };
+  const store = memoryStore(saved, async () => { if (lives) await pace.take('store'); });
+  const ports: Ports = { clock, store, printer, ...real };
   const app = makeApp(ports);
   if (!saved) await livedIn(app, clock, description, seed, first);
   clock.to(first);
@@ -119,7 +124,8 @@ export async function openWorld({ description, seed = 1, firstDay = '2031-03-10'
   };
   const surroundings = (move: Exclude<Move, { lend: string } | { bringBack: string }>) => {
     if ('time' in move) { clock.to(daysAfter(clock.now(), move.time)); return; }
-    if (!simulated.includes('printer')) throw new Error('the printer is real here, so nobody can move it');
+    const port = 'hold' in move ? move.hold : 'release' in move ? move.release : 'printer';
+    if (!simulated.includes(port)) throw new Error(`the ${port} is real here, so nobody can move it`);
     if ('hold' in move) pace.hold(move.hold);
     else if ('release' in move) pace.release(move.release);
     else printer.away = move.printer === 'away';

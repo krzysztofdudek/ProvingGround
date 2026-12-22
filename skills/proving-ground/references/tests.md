@@ -4,7 +4,7 @@
 
 **1. Measure before you touch anything.** Time on the clock, processor time, the twenty longest tests, how many programs, browsers and databases one run starts, and in what order the files end. `time <command>` counts the work of the programs a test started too, except of one that was killed together with its helpers, as browsers are. Write the numbers down: they are the "before".
 
-**2. Look for these five.** Sleeping is the famous one, and often not the biggest.
+**2. Look for these five.**
 
 | Cause | How it shows | What to do |
 |---|---|---|
@@ -18,7 +18,7 @@ A run cannot end before its longest file, nor before its work divided by its pla
 
 **3. Prove that nothing got weaker.** Plant ten or more faults, one at a time, and run the old and the new suite on each (`test/planted.mjs --tests '<command>'`; with `{files}` in the command only the test files a fault names are asked, where both suites have the same ones). The new one catches every fault the old one caught, and the number of tests has not gone down. Run the new one twenty times in a row, some of them on a busy machine.
 
-**4. Keep it fast.** Two budgets fail a run: **processor time**, about three times what the run takes today, because a busy machine moves it a little, and the **number of programs** it starts, because processor time does not see their work. A limit on the clock on the wall fails when the machine is busy, and people learn to ignore it. Idle time says where to look and fails nothing: another program on the machine and one a test started look the same.
+**4. Keep it fast.** Two budgets fail a run: **processor time**, about three times what the run takes today, because a busy machine moves it a little, and the **number of programs** it starts, because processor time does not see their work. A limit on the clock on the wall fails when the machine is busy, and people learn to ignore it.
 
 Tests in one process show faults that separate processes hid, such as state left behind by a neighbour. Those are findings. Fix them before you compare the times.
 
@@ -36,7 +36,6 @@ All other deadlines belong to the runner, which cuts whatever hangs.
 
 ## What the runner and the rules of the example expect
 
-- `node test/run.mjs` runs `test/behaviour/` and the simulated side of `test/contracts/`. `--all` adds `test/smoke/`, `test/browser/`, the real side of every contract, and the law over every file. With file names it runs only those, a contract on both sides.
 - A test file ends in `.test.ts`. In `test/contracts/` the name of a test starts with its side and its port, as `real store: …`. That is how the run before a commit leaves the real side out, and all a run knows of what was real. What several tests share goes into the simulator; what drives a program or a browser goes into `test/driver/`.
 - `test/planted-faults.mjs` holds one fault for each rule and each forbidden direction, one for each promise of the product, one for each line of a contract, one for each invariant, and a few in the lines that join the parts. Each fault of the application names the test files that should see it, and only they run. Every run says when a fault no longer finds its text.
 

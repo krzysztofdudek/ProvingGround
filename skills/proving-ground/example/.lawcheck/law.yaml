@@ -93,7 +93,7 @@ types:
     rules: [nothing-from-outside]
     may_use: []
   real-sets:
-    about: The named sets of real things. The only file of the simulator that may take a real adapter.
+    about: The named sets of real things that somebody can choose. Beside it only sim/real-only.ts may take a real adapter.
     paths: ["sim/real-sets.ts"]
     rules: [time-and-chance-through-ports, invented-only]
     may_use: [composition, adapter, adapter-of-time-and-chance]

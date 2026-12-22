@@ -18,7 +18,7 @@ The aim is one property: the whole application runs in one process with nothing 
 | `src/doors/` | how a call enters, such as HTTP | the composition, states, screens |
 | `src/main.ts` | the program that ships | the composition, doors, adapters |
 | `sim/ports/<area>/<port>.ts` | the simulated side of a port | domain, ports, the pace |
-| `sim/real-sets.ts` | the only file of the simulator that may take a real adapter | the composition, adapters |
+| `sim/real-sets.ts`, `sim/real-only.ts` | the two files of the simulator that may take a real adapter: sets to choose from, and ports that are always real | the composition, adapters |
 
 ## What to hold on to
 
@@ -53,7 +53,7 @@ A port goes on the `REAL_ONLY` list in `.lawcheck/rules/lib/allowed.mjs` when a 
 
 ## The law
 
-The types above guard the directions. Nine rules guard the rest. They catch the usual spellings, not a determined detour. A library that reads the clock inside gets through, and so do a contract whose tests check nothing, `const p = performance`, a date formatted without a date, `.then(ok, () => undefined)`, and every `fetch` in a file that calls a parameter `fetch`. Where the system can close the network for a run, do that too; it holds where a rule only reads.
+The types above guard the directions. Nine rules guard the rest. They catch the usual spellings, not a determined detour. The time zone of the machine gets through, so `run.mjs` runs the tests far from UTC, and so does a `catch` with any comment in it. Where the system can close the network for a run, do that too; it holds where a rule only reads.
 
 | Rule | Stops |
 |---|---|
@@ -71,11 +71,11 @@ How to bring it into a new project ([existing.md](existing.md) says how an old o
 
 1. Copy `example/.lawcheck/` and keep the paths.
 2. Ask `lawcheck explain .` how many files each type takes. A type that should have files and has none has a wrong path.
-3. Write the project's faults into `test/planted-faults.mjs` and run `node test/planted.mjs`. **A rule that no planted fault has tripped is not a rule yet.**
+3. Write the project's faults into `test/planted-faults.mjs`. Once the law reports nothing, at the end of step 2, run `node test/planted.mjs`. **A rule that no planted fault has tripped is not a rule yet.**
 4. Before a commit run `lawcheck check`. `node test/run.mjs --all` runs it over every file, with `--full --strict`: `port-has-two-sides` judges a port by other files, so a deleted simulated side shows only there.
 
 **The law changes first.** A new kind of file, a new rule or an exception in `rules/lib/allowed.mjs` lands alone, with its fault in `test/planted-faults.mjs`, before the code that needs it. Whoever writes that code leaves the law as it is. The skill [Drawing Board](https://github.com/krzysztofdudek/DrawingBoard) says how a request gets that far, and has the rule that keeps two areas apart: this law lets a use case take another area's port.
 
-In another language keep the types and rewrite the rules that read the syntax tree: node names differ, and `lawcheck explain <file> --tree` prints them. `lawcheck docs languages` lists the languages whose imports it reads. Lawcheck 0.1.0 reports no use for an import written with `node:`; that is why the rules read import names from the tree.
+In another language keep the types and rewrite the rules that read the syntax tree: node names differ, and `lawcheck explain <file> --tree` prints them. `lawcheck docs languages` lists the languages whose imports it reads.
 
 What a law cannot see needs a test, such as that the built release holds no file of `sim/` and `test/` that you did not mean to ship.

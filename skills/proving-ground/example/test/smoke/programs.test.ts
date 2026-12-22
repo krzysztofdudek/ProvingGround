@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { send, started } from '../driver/program.ts';
 
-test('the program that ships opens what version 0.1.0 saved, lends a tool and prints its label', async (t) => {
+test('the program that ships opens what version 0.1.0 saved, lends a tool with its label and takes it back', async (t) => {
   const folder = await mkdtemp(join(tmpdir(), 'tool-shed-'));
   t.after(() => rm(folder, { recursive: true }));
   const [data, spool] = [join(folder, 'data'), join(folder, 'spool')];
@@ -14,6 +14,7 @@ test('the program that ships opens what version 0.1.0 saved, lends a tool and pr
   const { address } = await started(t, 'src/main.ts', data, spool, '0');
   assert.match(await send(`${address}/lend`, { tool: 'Drill', person: 'Olek', days: '3' }), /Olek has it, back by/);
   assert.deepEqual(await readdir(spool), ['label 1.txt']);
+  assert.match(await send(`${address}/bring-back`, { tool: 'Drill' }), /<b>Drill<\/b> in the shed/);
   assert.match(await send(`${address}/lend`, { tool: 'Boat', person: 'Iga', days: '3' }), /no such tool/);
 });
 

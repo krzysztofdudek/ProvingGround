@@ -22,7 +22,7 @@ For a tool without people the world is a folder with a history, and the moves ar
 
 1. **The application makes its own starting state.** The world moves the clock back and calls the use cases, so it cannot hold a state the application would not make. When a long history takes too long that way, write the state straight in, let the application's own checks open it, and keep one test that makes a small world both ways and compares them.
 2. **The calendar and the time an operation takes are two things.** The clock stands until a move changes it. How long printing takes is the pace: the time on the real machine times one factor. The factor is 0 in tests, small for people and clickers, 1 for the real speed.
-3. **To see a state in between, hold the operation.** `hold`, act, wait for `reached`, look or let a second person act, `release`. This is how a test catches two people asking for one thing at the same moment, without a race and without a wait. When the action calls nothing slow, let the simulated store's write take the pace.
+3. **To see a state in between, hold the operation.** `hold`, act, wait for `reached`, look or let a second person act, `release`. This is how a test catches two people asking for one thing at the same moment, without a race and without a wait. When the action calls nothing slow, hold the simulated store's write.
 4. **One set of moves.** A test, a page and a clicker all act through the same moves, and the journal records them with the world's seed and first day. So a journal is already a test: play it to see the fault again (`node sim/main.ts play <journal>`), cut it down, paste it. When something else happens while an operation runs, the journal must hold where it ended too; the example writes that as a hold and a release.
 5. **Check what must always hold after every move:** nothing lost, nothing from nowhere, nothing in two places, the same number on every screen. Such a check reads what happened and never calls the code it judges, nor a note the simulated side wrote about itself. Until a planted fault has tripped it, it proves nothing.
 6. **The demo is the same application** behind the same door. On the way out the simulator adds the controls and what left the application, such as the messages it would have sent. People may get it with the product, to try it: as a program of its own that writes only to folders of its own.
@@ -41,7 +41,6 @@ A program plays a hundred lives from a hundred seeds in the time of one test, an
 
 - A failure prints the seed and the journal. Cut the journal down and keep it as a test: the seed makes the same life only until the generator changes.
 - A few seeds run with every commit. The batch gets many, and some that nobody has played before.
-- An application that decides from evidence (is this one event or two?) gets the evidence and never the truth. One property judges it: when it is wrong, it has asked or said so.
 - **No finding does not say that all is well.** Look for what a person can do and the generator cannot make, and plant a few faults to see which ones it finds.
 
 ## Traps

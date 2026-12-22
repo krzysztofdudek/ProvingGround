@@ -21,6 +21,8 @@ const BUDGET_MS = 3000;
 /** How many programs the tests of a run may start. Processor time does not see what those do, and their number is the same on every machine. */
 const PROGRAMS_MOST = { commit: 0, all: 2 };
 
+/** Far from UTC, so that a day or an hour taken from the zone of the machine shows, whatever that zone is. */
+const ZONE = 'Pacific/Kiritimati';
 /** One test that takes longer hangs. The tests themselves hold no deadlines. */
 const TEST_HANGS_MS = 20_000;
 const RUN_HANGS_MS = 300_000;
@@ -67,7 +69,7 @@ process.on('exit', () => { for (const child of running) child.kill('SIGKILL'); }
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(1));
 
 function runShare(share) {
-  const child = spawn(process.execPath, ['--test', '--test-isolation=none', '--test-force-exit', `--test-timeout=${TEST_HANGS_MS}`, `--test-reporter=${new URL('reporter.mjs', import.meta.url)}`, ...share.args, ...share.files], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'], timeout: RUN_HANGS_MS, killSignal: 'SIGKILL' });
+  const child = spawn(process.execPath, ['--test', '--test-isolation=none', '--test-force-exit', `--test-timeout=${TEST_HANGS_MS}`, `--test-reporter=${new URL('reporter.mjs', import.meta.url)}`, ...share.args, ...share.files], { cwd: root, env: { ...process.env, TZ: ZONE }, stdio: ['ignore', 'pipe', 'pipe'], timeout: RUN_HANGS_MS, killSignal: 'SIGKILL' });
   running.add(child);
   let [out, bad] = ['', ''];
   child.stdout.setEncoding('utf8').on('data', (part) => { out += part; });

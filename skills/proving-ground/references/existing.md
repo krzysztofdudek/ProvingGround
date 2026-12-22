@@ -14,8 +14,6 @@ This page, [tests.md](tests.md) and the table of rules in [architecture.md](arch
 | What does nobody notice? | Plant ten faults, one at a time, in a copy: some in the decisions, some in the lines that join the parts, some in the fakes. Run the tests that should see each. |
 | What does your law let through? | If the project has a law, plant the example's faults in a copy, written for your files. |
 
-No share of time shows what the first and the fourth question find.
-
 ## 2. What comes first
 
 Take the first line that fits. Work in a file that somebody else is changing goes to them.
@@ -33,7 +31,7 @@ Take the first line that fits. Work in a file that somebody else is changing goe
 
 **One door into the program.** The entry point becomes a function that takes its arguments, its environment, its folder, its input and output, and its ports, and gives back the exit code. The program that ships calls it, and so does a test, in its own process and still with the real disk and the real tools. Where all tests start the program through one helper, only the helper changes, and the same tests can still run the shipped program when asked.
 
-**A ladder before any simulated side.** Take one typical operation and measure its processor time as the shipped program, then inside the test with everything real, then with one real thing after another answered from a recording. Each step says what a simulated side could save at best. What is local, fast, always answers the same and is thrown away after the test stays real. In the one project that tried this, the first step saved the most, and a large simulated side was no longer worth writing.
+**A ladder before any simulated side.** Take one typical operation and measure its processor time as the shipped program, then inside the test with everything real, then with one real thing after another answered from a recording. Each step says what a simulated side could save at best. What is local, fast, always answers the same and is thrown away after the test stays real.
 
 ## 3. One area as a pilot
 

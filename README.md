@@ -100,7 +100,7 @@ Ask your agent for what you want, for example:
 
 ## Limits
 
-- The skill is new. The method comes from my own projects. I had five of them checked against the first version, and this one adds what it lacked for them. None of the five is rebuilt by it yet.
+- The skill is new. The method comes from my own projects. This version adds what two or more existing projects were missing.
 - The example is in TypeScript. In another language the agent has to rewrite the rules that read code.
 - It is no library. Each project writes its own simulator.
 - The part about exploring agents is a method in text. The example has no driver for them.

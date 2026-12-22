@@ -5,8 +5,8 @@ import { spoolPrinter } from '../src/shed/adapters/printer/spool.ts';
 import { fileStore } from '../src/shed/adapters/store/file.ts';
 
 /**
- * What may be real in the simulator, by resource and in named sets. This is the one file of the simulator that may
- * take a real adapter. `folder` is a throwaway one that the caller made.
+ * What may be real in the simulator, by resource and in named sets. Beside it only real-only.ts may take a real
+ * adapter. `folder` is a throwaway one that the caller made.
  */
 export const REAL_SETS = {
   nothing: async (_folder: string): Promise<Partial<Ports>> => ({}),

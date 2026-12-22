@@ -7,7 +7,7 @@
 Your project keeps the files it copied from the example, and they go on working. To take the new ones:
 
 - Copy `.lawcheck/rules/` and `test/run.mjs`, `test/reporter.mjs`, `test/places.mjs` and `test/planted.mjs`. Put your own entries back into `rules/lib/allowed.mjs`. Paths you had changed in `rules/port-has-two-sides.mjs` now stand in `rules/lib/project.mjs`.
-- In `law.yaml` add the rule `faults-reach-the-door`, and take the types `simulator`, `real-only`, `driver` and `on-demand` from the example. Let `contract` and `whole-test` use `driver`.
+- In `law.yaml` add the rule `faults-reach-the-door` and list it under `domain`, `use-case`, `adapter` and `composition`. Take the types `simulator`, `real-only`, `driver` and `on-demand` from the example. Let `contract` and `whole-test` use `driver`.
 - Set the values at the top of `test/run.mjs` again. `PROGRAMS_MOST` is new: how many programs your tests may start. `REAL_IN_ALL` is gone.
 - Start the name of each test in a contract with its side and its port, as in `real store: …`.
 - Name in each fault of the application the test files that should see it, as `tests: ['test/…']`. Without them the whole suite runs for that fault.
@@ -29,6 +29,7 @@ Your project keeps the files it copied from the example, and they go on working.
 - `node test/run.mjs --all` also runs the law over every file.
 - The demo no longer has to say on the page that it is simulated.
 - You keep a saved state from the first version in which somebody has data.
+- `test/run.mjs` runs the tests in a time zone far from UTC. A day taken from the machine's zone shows there.
 - A long idle time no longer fails a run. Other programs on the machine caused it too.
 - `test/planted.mjs` makes a few copies of your project and no longer one for each fault. It stops when the project is red before any fault is planted, and it cuts a fault that never ends.
 
