@@ -125,7 +125,7 @@ export const APPLICATION = [
   { what: 'a tool stands in two places', at: 'sim/ports/shed/store.ts', swap: ["if (openLoan(shed, loan.tool)) return 'tool-is-out';", ''], tests: [WORLD], by: 'a tool is in one place' },
   { what: 'a loan that ends is thrown away', at: 'sim/ports/shed/store.ts', swap: ['shed.loans.map((loan) => loan.tool === tool && !loan.back ? { ...loan, back } : loan)', 'shed.loans.filter((loan) => loan.tool !== tool || loan.back)'], tests: [WORLD], by: 'nothing is lost' },
   { what: 'one label writes over another', at: 'src/shed/adapters/printer/spool.ts', swap: ["{ flag: 'wx' }", '{}'], tests: [PRINTERS], by: 'real printer: two labels' },
-  { what: 'a port is real in every world, and the line that says so has to follow', at: 'sim/real-only.ts', swap: ['ALWAYS_REAL = {}', "ALWAYS_REAL = { printer: { print: async () => 'printed' } }"], tests: [WORLD], by: 'every result opens with what was real' },
+  { what: 'a port is real in every world, and the line that says so has to follow', at: 'sim/real-only.ts', swap: ['ALWAYS_REAL = {}', "ALWAYS_REAL = { clock: { now: () => '2031-03-10T09:00:00.000Z' } }"], tests: [WORLD], by: 'every result opens with what was real' },
   { what: 'the journal forgets what overlapped', at: 'sim/world.ts', swap: ["journal.push({ release: 'printer' });", ''], tests: [WORLD], by: 'moves that overlapped' },
   { what: 'the code under a test holds a pause', at: 'sim/world.ts', swap: ['factor = 0,', 'factor = 0.1,'], tests: [LENDING], by: 'stood still' },
   { what: 'the page sends a loan to an address nobody answers', at: 'src/doors/http.ts', swap: ["path === '/lend'", "path === '/borrow'"], tests: [PROGRAMS], by: 'the program that ships' },
