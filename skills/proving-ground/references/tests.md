@@ -42,24 +42,18 @@ A test that fits an upper row does not go into a lower one.
 - What failed last runs first, and the rest only once it is green. `--on` runs everything all the same.
 - A skipped test fails the run until `MAY_SKIP` in `run.mjs` names it, with the reason and who allowed it.
 - `PROGRAMS_MOST` says how many programs each test file may start. A file that is not in it starts none.
-- Each planted fault of the application names the test files that should see it, and only they run. Its `by` is a part of the name of the test that must go red. A fault without test files wakes with every change.
+- Each planted fault of the application names the test files that should see it, and only they run. Its `by` is a part of the name of the test that must go red. A fault without test files runs the whole suite.
 - A rule with `scope: project` cannot be judged by a planted fault yet, because the script asks Lawcheck about one file.
 
-## What a planted fault rests on
+## What is remembered
 
-`planted.mjs` watches every Node program of a run, down to the ones that the tests start. A caught fault is kept with a fingerprint of the files they read, of the environment, and of the versions of Node and Lawcheck. Where one thing is not certain, nothing is kept: the fault runs again the next time, and the last lines say why. That happens to a run that
+`planted.mjs` and `proved.mjs` keep one fingerprint for a whole run that ended with 0. It holds every file that git knows, the new ones that it does not ignore, the lock file, the command, and the versions of Node and Lawcheck. While all of that is the same, nothing runs. When any of it has changed, everything does. A gap is never remembered, nor a run during which a file changed.
 
-- started a program nobody can see into, such as a browser, git or a shell. Name the harmless ones in `READS_NOTHING` in `planted-faults.mjs`, each with its reason;
-- read a file outside the project, or asked a service that it did not start itself;
-- used a part of Node that the watch does not know, such as `node:sqlite`, or tried to load a module that is not there;
-- was cut, because it did not end;
-- went through `--tests`, unless the command is one `node` program without quotes, a star or an option that the script does not know.
+- **Your own program** has to end with 0 only when every fault was caught. `proved.mjs` works alone, so a project can take that one file.
+- **Files that cannot matter,** such as documents: `CANNOT_MATTER` in `planted-faults.mjs`, or `--without '*.md'` for `proved.mjs`. Leave out nothing that a test or a rule reads.
+- **Not in the fingerprint:** the machine, the environment, the date, installed packages that differ from the lock file, and whatever git ignores. After a change there use `--again`. A switch between two ways to run belongs into the command: `--tests 'WHOLE=1 node --test'`.
 
-**The tests get `PATH`, `HOME` and what `ENVIRONMENT` in the same file names,** and no other value of the environment. When they are red before any fault is planted, look there first.
-
-The answers lie in the project's git folder, which all its working copies share. `--again` asks everything anew. Use it when something changed that the fingerprint does not hold: a harmless program, a setting of the machine, the date.
-
-**A script of your own** that keeps answers has to prove itself: a change in a shared helper wakes every fault that rests on it.
+The answers lie in the project's git folder, which all its working copies share.
 
 ## With a language model
 

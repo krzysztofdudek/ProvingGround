@@ -11,7 +11,7 @@ If neither `AGENTS.md` nor `CLAUDE.md` of the project names `proving-ground`, ad
 
 > Before you speed up, mend, move or take away a test, plant a fault or touch the simulator, open the skill proving-ground. Say so in every order that hands such work on.
 
-`example/`, beside this file, is a small application built this way. It needs Node 24, git and Lawcheck (`npm i -g lawcheck`). Its `test/planted.mjs` and `test/run.mjs` judge the project they lie in: copy `test/*.mjs` into your project's `test/`, or into `tools/` where a bare `node --test` runs the tests. Replace the faults in `planted-faults.mjs` with your own.
+`example/`, beside this file, is a small application built this way. It needs Node 24, git and Lawcheck (`npm i -g lawcheck`). Its scripts judge the project they lie in: copy `test/*.mjs` into your project's `test/`, or into `tools/` where a bare `node --test` runs the tests. Replace the faults in `planted-faults.mjs` with your own.
 
 ## Choose the way in
 
@@ -24,7 +24,7 @@ If neither `AGENTS.md` nor `CLAUDE.md` of the project names `proving-ground`, ad
 
 ## Make a slow suite fast
 
-**1. Measure before you change anything:** the seconds of the run, its ten longest tests, and the programs it starts. On Node, `node <folder of this file>/example/test/watch.mjs <the test command>` counts them.
+**1. Measure first, and write down** the seconds of the run, its ten longest tests, and the programs it starts. On Node, `node <folder of this file>/example/test/watch.mjs <the test command>` counts them.
 
 **2. Find the largest cause.**
 
@@ -41,35 +41,38 @@ If neither `AGENTS.md` nor `CLAUDE.md` of the project names `proving-ground`, ad
 2. with the same code called inside the test, the disk and the tools still real;
 3. with one real thing less at a time, the slowest first.
 
-**Stop when the seconds are gone.** What is local, quick and always answers the same stays real.
+**Stop when the seconds and the started programs are both down.** Measure both again and compare them with step 1. Fewer seconds with as many programs is not the end.
 
-Step 2 needs one door: a function that takes the arguments, environment, folder, input, output and ports, and gives back the exit code. The shipped program and the tests both call it, and one switch runs the same tests both ways.
+Step 2 needs one door, often there already: a function that takes the arguments, environment, folder, input, output and ports, and gives back the exit code. The shipped program and the tests call it, and one switch runs the tests both ways.
 
-**4. Prove that nothing got weaker.** Plant the same faults against the old way and the new: `node test/planted.mjs --tests '<command>'`. The new way catches all that the old one caught and is green twenty times in a row. One more fault goes into the lines around the door. Only the slow way can catch it, so the slow way stays in the batch.
+**4. Prove that nothing got weaker.** Plant a few faults of your own, the same against the old way and the new: `node test/planted.mjs --tests '<command>'`. The new way catches all that the old one caught and is green twenty times in a row. One more goes into the lines around the door. Only the slow way can catch it, so the slow way stays in the batch.
 
 **5. Keep it fast** with a limit on started programs: `PROGRAMS_MOST` in `test/run.mjs`, or `node test/watch.mjs --most <n> <the test command>`. Never with a limit in seconds, not even of the processor.
 
+**Stop here.** Call nobody in to plant faults. What the suite misses is another question: one sentence to the owner at most.
+
 ## Planted faults
 
-Break a copy of the project, one fault at a time, and see whether a test or the law notices. `planted.mjs` plants the list in `planted-faults.mjs`. With another runner than `test/run.mjs` add `--tests '<command>'`.
+Break a copy of the project, one fault at a time, and see whether a test or the law notices. It costs more than any test, so plant only this:
 
 | When | What runs |
 |---|---|
 | While you build | the faults your change touches: `node test/planted.mjs --since <commit you started from>` |
 | Before a batch of changes goes in | the whole set, once: `node test/planted.mjs` |
-| Before a release | all of them anew: `node test/planted.mjs --again` |
+| No file has changed since | nothing: the script remembers |
+| Before a release | all anew: `node test/planted.mjs --again` |
 
-**A caught fault does not run again until something it rests on has changed:** the code it breaks, the test that must catch it, or any helper, simulator file or tool in between. The script writes down what each run reads. Where it cannot tell, it keeps nothing and prints why ([tests.md](references/tests.md)).
+`planted.mjs` plants the list in `planted-faults.mjs`. With another runner than `test/run.mjs` add `--tests '<command>'`. **A project with its own program for this** keeps it, and runs `node test/proved.mjs -- <its command>`, which remembers too ([tests.md](references/tests.md)).
 
-**Enough of your own** is one for each rule of the law, one for each promise a test guards, and one for each line that joins two parts. After that, only a fault of a new kind.
+**Enough of your own** is one for each rule of the law, each promise a test guards and each line that joins two parts. After that, only a new kind.
 
 **A few from somebody else are worth more than dozens of yours.** When an area's tests or law are new, give the code and this order to a fresh agent or person who sees no test, law or list of yours:
 
 > Plant ten mistakes that a builder in a hurry could make and that would hurt somebody: in the lines that join parts, on the way to the outside (disk, network, other programs), with two things at once, and with a stop halfway. Let one settle something, wait, and act on what is no longer true. Write them into `theirs.mjs` as `export const APPLICATION = [{ what: '…', at: '<file>', swap: ['<text that stands once there>', '<new text>'], by: '' }]`.
 
-Then run `node test/planted.mjs --from theirs.mjs`. Nobody to give it to, or you may start no agent? Ask whoever gave you the work, and never write this list yourself.
+Then run `node test/planted.mjs --from theirs.mjs`. Can you start nobody? Ask whoever gave you the work, and never write this list yourself.
 
-Exit 0: all caught. Exit 1: it could not judge. Exit 3: a gap. Write the test or the rule, and move the fault into `planted-faults.mjs` with the tests that should see it.
+For each gap write the test or the rule, and move the fault into `planted-faults.mjs` with the tests that should see it.
 
 ## When a test goes red
 
@@ -77,13 +80,13 @@ Exit 0: all caught. Exit 1: it could not judge. Exit 3: a gap. Write the test or
 2. **Otherwise the code is wrong.** Mend it.
 3. **Red only sometimes:** find what it races with ([tests.md](references/tests.md)). A longer limit hides it.
 
-Never weaken, skip or take away any other test without asking the person. Ask about the behaviour: "Two people can now borrow the same drill. Should they?" Until they answer, the test stays red and that change stays out of the batch. Go on with the rest.
+Never weaken, skip or take away any other test without asking the person about the behaviour: "Two people can now borrow the same drill. Should they?" Until they answer, the test stays red and that change stays out of the batch. Go on with the rest.
 
 ## Rules for every test
 
 1. **Wait for an event, never for time.** The application says it is done, the test moves the clock, or the test holds an operation and releases it.
 2. **Check behaviour in memory, in one process.** Start a program, a browser or a database only to check that thing itself.
-3. **While you build, run what your change touches,** what failed last first. Whoever puts a batch together runs everything, once.
+3. **While you build, run what your change touches,** what failed last first. Everything runs once for a batch.
 4. **A bug gets its test first,** seen red on the old code.
 
 ## Ask the owner first
