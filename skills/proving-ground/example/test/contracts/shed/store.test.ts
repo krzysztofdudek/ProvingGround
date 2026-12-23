@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { copyFile, mkdtemp, rm } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test, { type TestContext } from 'node:test';
@@ -29,10 +29,24 @@ function contract(side: string, make: (t: TestContext) => Promise<Store>) {
     const [first, second] = ['2031-03-12T09:00:00.000Z', '2031-03-15T09:00:00.000Z'];
     await store.addTool('Drill');
     await store.addLoan(loan('Iga'));
-    await store.closeLoan('Drill', first);
+    assert.equal(await store.closeLoan(loan('Iga'), first), 'closed');
     assert.equal(await store.addLoan(loan('Olek')), 'added');
-    await store.closeLoan('Drill', second);
+    assert.equal(await store.closeLoan(loan('Olek'), second), 'closed');
     assert.deepEqual((await store.read()).loans, [{ ...loan('Iga'), back: first }, { ...loan('Olek'), back: second }]);
+  });
+  test(`${side} store: a loan that has ended is not ended again, and the next one stays open`, async (t) => {
+    const store = await make(t);
+    await store.addTool('Drill');
+    await store.addLoan(loan('Iga'));
+    await store.closeLoan(loan('Iga'), '2031-03-12T09:00:00.000Z');
+    await store.addLoan(loan('Olek'));
+    assert.equal(await store.closeLoan(loan('Iga'), '2031-03-13T09:00:00.000Z'), 'already-back');
+    assert.deepEqual((await store.read()).loans.at(-1), loan('Olek'));
+  });
+  test(`${side} store: a tool that is added twice at the same moment is there once`, async (t) => {
+    const store = await make(t);
+    await Promise.all([store.addTool('Drill'), store.addTool('Drill')]);
+    assert.deepEqual((await store.read()).tools, ['Drill']);
   });
 }
 
@@ -50,4 +64,22 @@ test('real store: opens the file that version 0.1.0 saved', async (t) => {
   const { tools, loans } = await fileStore(folder).read();
   assert.ok(tools.includes('Ladder'));
   assert.ok(loans.some(({ person, back }) => person === 'Iga' && !back));
+});
+
+test('real store: a damaged file is a fault, and nothing is written over it', async (t) => {
+  const folder = await folderFor(t);
+  const file = join(folder, 'shed.json');
+  await writeFile(file, '{"tools":["Drill"');
+  await assert.rejects(fileStore(folder).read());
+  await assert.rejects(fileStore(folder).addTool('Saw'));
+  assert.equal(await readFile(file, 'utf8'), '{"tools":["Drill"');
+});
+
+test('real store: a write that cannot be finished leaves what was saved', async (t) => {
+  const folder = await folderFor(t);
+  const store = fileStore(folder);
+  await store.addTool('Drill');
+  await mkdir(join(folder, 'shed.json.new'));
+  await assert.rejects(store.addTool('Saw'));
+  assert.deepEqual((await store.read()).tools, ['Drill']);
 });

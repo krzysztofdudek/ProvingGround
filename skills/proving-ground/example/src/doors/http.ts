@@ -37,5 +37,5 @@ export async function openDoor(app: Shown, port: number, { page = (html) => html
   });
   await new Promise<void>((resolve, reject) => { server.once('error', reject).listen(port, '127.0.0.1', resolve); });
   const bound = server.address();
-  return { address: `http://127.0.0.1:${typeof bound === 'object' && bound ? bound.port : port}`, server };
+  return { address: typeof bound === 'object' && bound ? `http://${bound.address}:${bound.port}` : `${bound}`, server };
 }

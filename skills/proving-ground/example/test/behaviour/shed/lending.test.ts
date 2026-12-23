@@ -51,6 +51,18 @@ test('two people ask for one tool while its label is printing, and one gets it',
   assert.equal(await iga, 'tool-is-out');
 });
 
+test('a tool comes back twice and is lent again in between, and the new loan stays', async () => {
+  const world = await openWorld({ description: quietStreet });
+  await world.do({ hold: 'store' });
+  const late = world.do({ bringBack: 'Ladder' });
+  await world.pace.reached('store');
+  assert.equal(await world.do({ bringBack: 'Ladder' }), 'back');
+  assert.equal(await world.do({ as: 'Olek', lend: 'Ladder', days: 3 }), 'lent');
+  await world.do({ release: 'store' });
+  assert.equal(await late, 'tool-is-in');
+  assert.equal((await rowOf(world, 'Ladder'))?.says, 'Olek has it, back by 2031-03-13');
+});
+
 test('a name that holds a tag is shown as text', async () => {
   const world = await openWorld({ description: { ...quietStreet, tools: [...quietStreet.tools, '<i>Rake</i>'] } });
   const page = boardPage(await world.app.board());

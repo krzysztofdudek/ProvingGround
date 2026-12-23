@@ -6,7 +6,7 @@ export type Board = { today: string; rows: Row[]; late: number; message: string 
 const MESSAGES: Record<Refusal, string> = {
   'no-such-tool': 'The shed has no such tool.',
   'tool-is-out': 'Somebody else has this tool.',
-  'tool-is-in': 'This tool is already in the shed.',
+  'tool-is-in': 'This tool has already come back.',
   'printer-away': 'The label printer does not answer. Nothing was lent.',
   'wrong-days': `Lend a tool for 1 to ${LONGEST_LOAN} days.`,
 };

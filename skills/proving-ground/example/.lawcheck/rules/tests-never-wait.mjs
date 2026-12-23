@@ -16,6 +16,7 @@ export async function check({ files: [file] }) {
   const out = new Map((await timeIn(file)).filter(({ kind }) => kind !== 'chance').map(({ line, what }) => [line, what]));
   for (const { node } of walk(root)) {
     if (node.type === 'string_fragment' && (SHELL.test(text(node)) || ELSEWHERE.test(text(node)))) out.set(node.line, `the text "${text(node).slice(0, 40)}"`);
+    if (node.type === 'pair' && /^['"]?timeout['"]?$/.test(text(child(node, 'key')))) out.set(node.line, 'a deadline of its own, which a busy machine misses');
     if (node.type !== 'call_expression') continue;
     const called = text(child(node, 'function'));
     const first = child(node, 'arguments')?.children.find((one) => one.named);

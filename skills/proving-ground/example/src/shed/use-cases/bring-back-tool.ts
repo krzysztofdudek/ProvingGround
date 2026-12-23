@@ -7,6 +7,5 @@ export async function bringBackTool({ clock, store }: { clock: Clock; store: Sto
   if (!shed.tools.includes(tool)) return refuse('no-such-tool');
   const loan = openLoan(shed, tool);
   if (!loan) return refuse('tool-is-in');
-  await store.closeLoan(tool, clock.now());
-  return done(loan);
+  return await store.closeLoan(loan, clock.now()) === 'closed' ? done(loan) : refuse('tool-is-in');
 }

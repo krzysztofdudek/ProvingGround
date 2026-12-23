@@ -1,20 +1,24 @@
-// The faults that test/planted.mjs plants, one at a time. Rewrite both lists for the project: for the law one fault per
-// rule and per forbidden direction, for the application one per promise of the product, one per line of a contract, one per
-// invariant, and a few in the lines that join the parts.
+// The faults that test/planted.mjs plants, one at a time. Rewrite both lists for the project. Enough is: for the law one for
+// each rule and each forbidden direction, and one for each way round a rule that somebody has found; for the application
+// one for each promise that a test guards, contracts and invariants included, and one for each line that joins the parts.
+// Beyond that a fault goes in only when the list has none of its kind.
 //
 // `add` puts lines at the end of a file or makes a new one, `swap` replaces a text that must be there, `drop` removes
 // the file, `files` writes several, `rename` renames a word in every file of `within`. A fault without `by` is a clean case,
 // which must be left alone.
 
 const LEND = 'src/shed/use-cases/lend-tool.ts';
+const BRING_BACK = 'src/shed/use-cases/bring-back-tool.ts';
 const SHED = 'src/shed/domain/shed.ts';
 const BOARD = 'src/shed/screens/board.ts';
 const STORE = 'src/shed/adapters/store/file.ts';
+const DOOR = 'src/doors/http.ts';
 const LENDING = 'test/behaviour/shed/lending.test.ts';
 const WORLD = 'test/behaviour/shed/world.test.ts';
 const CONTRACT = 'test/contracts/shed/store.test.ts';
 const PRINTERS = 'test/contracts/shed/printer.test.ts';
 const PROGRAMS = 'test/smoke/programs.test.ts';
+const TOOLS = 'test/smoke/tools.test.ts';
 const LAWS = '.lawcheck/law.yaml';
 const ALLOWED = '.lawcheck/rules/lib/allowed.mjs';
 
@@ -68,6 +72,7 @@ export const LAW = [
   { what: 'a test sends a page a pause as text', at: PROGRAMS, add: "export const rest = 'new Promise((done) => setTimeout(done, 900))';", by: 'tests-never-wait' },
   { what: 'a test waits through a helper', at: PROGRAMS, add: "import { wait } from '../driver/program.ts';\nawait wait(900);", by: 'tests-never-wait' },
   { what: 'a test waits through a helper for a length with a name', at: PROGRAMS, add: "import { wait, LONG } from '../driver/program.ts';\nawait wait(LONG);", by: 'tests-never-wait' },
+  { what: 'a test holds a deadline of its own', at: LENDING, add: "test('in time', { timeout: 50 }, () => {});", by: 'tests-never-wait' },
   { what: 'a test sleeps in a shell in a shell', at: CONTRACT, add: "import { execSync } from 'node:child_process';\nexecSync(\"sh -c 'sleep 1'\");", by: 'tests-never-wait' },
   { what: 'a test of behaviour drives a program', at: LENDING, add: "import { started } from '../../driver/program.ts';", by: 'forbidden-use' },
   { what: 'a test of behaviour starts a program', at: LENDING, add: "import { execFileSync } from 'node:child_process';", by: 'tests-start-nothing' },
@@ -110,7 +115,9 @@ export const LAW = [
 export const APPLICATION = [
   { what: 'the answer of the store is ignored', at: LEND, swap: ["return await store.addLoan(loan) === 'added' ? done(loan) : refuse('tool-is-out');", 'await store.addLoan(loan); return done(loan);'], tests: [LENDING], by: 'two people ask for one tool' },
   { what: 'a loan is saved before its label is printed', at: LEND, swap: ['  if (await printer.print(', '  await store.addLoan(loan);\n  if (await printer.print('], tests: [WORLD], by: 'killed at the printer in a loan' },
-  { what: 'a return is answered before it is saved', at: 'src/shed/use-cases/bring-back-tool.ts', swap: ['await store.closeLoan', 'store.closeLoan'], tests: [WORLD], by: 'killed at the store in a return' },
+  { what: 'a return is answered before it is saved', at: BRING_BACK, swap: ["return await store.closeLoan(loan, clock.now()) === 'closed' ? done(loan) : refuse('tool-is-in');", 'void store.closeLoan(loan, clock.now()); return done(loan);'], tests: [WORLD], by: 'killed at the store in a return' },
+  { what: 'a return waited, and does not ask whether the loan is still the same', at: BRING_BACK, swap: ["return await store.closeLoan(loan, clock.now()) === 'closed' ? done(loan) : refuse('tool-is-in');", 'await store.closeLoan(loan, clock.now()); return done(loan);'], tests: [LENDING], by: 'a tool comes back twice' },
+  { what: 'a return that waited ends whatever loan is open by then', at: SHED, swap: ['one.tool === other.tool && one.person === other.person && one.from === other.from', 'one.tool === other.tool'], tests: [CONTRACT], by: 'store: a loan that has ended' },
   { what: 'a tool is late on its last day', at: SHED, swap: ['loan.due.slice(0, 10) < now.slice(0, 10)', 'loan.due < now'], tests: [LENDING], by: 'a tool turns late' },
   { what: 'a tool is late by the day of the machine\'s own time zone', at: SHED, swap: ['loan.due.slice(0, 10) < now.slice(0, 10)', "new Date(loan.due).toLocaleDateString('sv') < new Date(now).toLocaleDateString('sv')"], tests: [LENDING], by: 'a tool turns late' },
   { what: 'a damaged record passes for a loan', at: SHED, swap: ['if (another) throw', 'if (another && !loan) throw'], tests: [WORLD], by: 'a damaged record' },
@@ -120,19 +127,32 @@ export const APPLICATION = [
   { what: 'the file of the store gets another shape', at: STORE, swap: ["JSON.parse(await readFile(path, 'utf8'))", "JSON.parse(await readFile(path, 'utf8')).shed"], tests: [CONTRACT], by: 'real store: opens the file that version 0.1.0 saved' },
   { what: 'the real store lends one tool twice', at: STORE, swap: ["if (openLoan(shed, loan.tool)) return 'tool-is-out';", ''], tests: [CONTRACT], by: 'real store: of two loans' },
   { what: 'the real store forgets to take turns', at: STORE, swap: ['last.then(work, work)', 'work()'], tests: [CONTRACT], by: 'real store: of two loans' },
-  { what: 'coming back rewrites the days of older loans', at: STORE, swap: ['loan.tool === tool && !loan.back', 'loan.tool === tool'], tests: [CONTRACT], by: 'real store: a tool goes out' },
+  { what: 'coming back rewrites the days of older loans', at: STORE, swap: ['isSame(one, loan) && !one.back ? { ...one, back }', 'one.tool === loan.tool ? { ...one, back }'], tests: [CONTRACT], by: 'real store: a tool goes out' },
+  { what: 'the real store adds one tool twice', at: STORE, swap: ['if (!shed.tools.includes(tool)) ', ''], tests: [CONTRACT], by: 'real store: a tool that is added twice' },
+  { what: 'a damaged file is read as an empty one, and a comment says that this is fine', at: STORE, swap: ["      if ((error as { code?: string }).code === 'ENOENT') return EMPTY;\n      throw error;", '      /* no file yet */ return EMPTY;'], tests: [CONTRACT], by: 'real store: a damaged file' },
+  { what: 'the store writes straight over what it saved', at: STORE, swap: ["await writeFile(`${path}.new`, JSON.stringify(shed));\n    await rename(`${path}.new`, path);", 'await writeFile(path, JSON.stringify(shed));'], tests: [CONTRACT], by: 'real store: a write that cannot be finished' },
   { what: 'the simulated store lends one tool twice', at: 'sim/ports/shed/store.ts', swap: ["if (openLoan(shed, loan.tool)) return 'tool-is-out';", ''], tests: [CONTRACT], by: 'simulated store: of two loans' },
   { what: 'a tool stands in two places', at: 'sim/ports/shed/store.ts', swap: ["if (openLoan(shed, loan.tool)) return 'tool-is-out';", ''], tests: [WORLD], by: 'a tool is in one place' },
-  { what: 'a loan that ends is thrown away', at: 'sim/ports/shed/store.ts', swap: ['shed.loans.map((loan) => loan.tool === tool && !loan.back ? { ...loan, back } : loan)', 'shed.loans.filter((loan) => loan.tool !== tool || loan.back)'], tests: [WORLD], by: 'nothing is lost' },
+  { what: 'a loan that ends is thrown away', at: 'sim/ports/shed/store.ts', swap: ['shed.loans.map((one) => isSame(one, loan) && !one.back ? { ...one, back } : one)', 'shed.loans.filter((one) => !isSame(one, loan))'], tests: [WORLD], by: 'nothing is lost' },
   { what: 'one label writes over another', at: 'src/shed/adapters/printer/spool.ts', swap: ["{ flag: 'wx' }", '{}'], tests: [PRINTERS], by: 'real printer: two labels' },
   { what: 'a port is real in every world, and the line that says so has to follow', at: 'sim/real-only.ts', swap: ['ALWAYS_REAL = {}', "ALWAYS_REAL = { clock: { now: () => '2031-03-10T09:00:00.000Z' } }"], tests: [WORLD], by: 'every result opens with what was real' },
   { what: 'the journal forgets what overlapped', at: 'sim/world.ts', swap: ["journal.push({ release: 'printer' });", ''], tests: [WORLD], by: 'moves that overlapped' },
   { what: 'the code under a test holds a pause', at: 'sim/world.ts', swap: ['factor = 0,', 'factor = 0.1,'], tests: [LENDING], by: 'stood still' },
-  { what: 'the page sends a loan to an address nobody answers', at: 'src/doors/http.ts', swap: ["path === '/lend'", "path === '/borrow'"], tests: [PROGRAMS], by: 'the program that ships' },
-  { what: 'the page brings a tool back to an address nobody answers', at: 'src/doors/http.ts', swap: ["path === '/bring-back'", "path === '/return'"], tests: [PROGRAMS], by: 'the program that ships' },
+  { what: 'the page sends a loan to an address nobody answers', at: DOOR, swap: ["path === '/lend'", "path === '/borrow'"], tests: [PROGRAMS], by: 'the program that ships' },
+  { what: 'the page brings a tool back to an address nobody answers', at: DOOR, swap: ["path === '/bring-back'", "path === '/return'"], tests: [PROGRAMS], by: 'the program that ships' },
+  { what: 'the shed opens its door to every network', at: DOOR, swap: ["'127.0.0.1', resolve", "'0.0.0.0', resolve"], tests: [PROGRAMS], by: 'the program that ships' },
+  { what: 'the page says nothing when something broke', at: DOOR, swap: ["response.end('Something broke in the shed.')", 'response.end()'], tests: [PROGRAMS], by: 'the program that ships' },
+  { what: 'the program that ships starts another one, which only a count from outside sees', at: 'src/main.ts', add: "(await import('node:child_process')).execFileSync(process.execPath, ['--version']);", tests: [PROGRAMS], by: 'the run started 3 programs' },
   { what: 'the program that ships mixes up its two folders', at: 'src/main.ts', swap: ['spoolPrinter(spool)', 'spoolPrinter(data)'], tests: [PROGRAMS], by: 'the program that ships' },
   { what: 'the demo does not move its day', at: 'sim/main.ts', swap: ["if (form.get('time'))", "if (form.get('day'))"], tests: [PROGRAMS], by: 'the demo lends a tool' },
   { what: 'a test keeps the others from running', at: LENDING, swap: ["test('what cannot be done", "test.only('what cannot be done"], tests: [LENDING], by: 'holds an "only"' },
+  { what: 'a test is skipped', at: LENDING, swap: ["test('what cannot be done", "test.skip('what cannot be done"], tests: [LENDING], by: 'is skipped' },
   { what: 'a test of a contract does not say which side it runs on', at: PRINTERS, swap: ['`${side} printer: every label', '`the printer: every label'], tests: [PRINTERS], by: 'has to start with its side' },
   { what: 'a test leaves its program running', at: 'test/driver/program.ts', swap: ['program.kill(); await ended;', ''], tests: [PROGRAMS], by: 'left running' },
+  { what: 'a kept answer does not see that a shared helper changed', at: 'test/kept.mjs', swap: ['...tests, ...read]', '...tests]'], tests: [TOOLS], by: 'a caught fault is planted again' },
+  { what: 'a program that nobody can see into counts as seen', at: 'test/kept.mjs', swap: ["if (lines.some((line) => 'started' in line && !watched.has(line.pid))) return undefined;", ''], tests: [TOOLS], by: 'a caught fault is planted again' },
+  { what: 'the files that a test reads are not written down', at: 'test/watch.mjs', swap: ['home[name] = ', 'void '], tests: [TOOLS], by: 'a caught fault is planted again' },
+  { what: 'a gap is kept as if it were caught', at: 'test/planted.mjs', swap: ['if (right && !cut && !other) keep', 'if (!cut && !other) keep'], tests: [TOOLS], by: 'a caught fault is planted again' },
+  { what: 'what failed the last time does not run first', at: 'test/run.mjs', swap: ['files.filter((file) => red.includes(file))', '[]'], tests: [TOOLS], by: 'what failed the last time' },
+  { what: 'a port that is real in every world is not named', at: 'test/run.mjs', swap: ['real.push(...always.map((port) => `${port} in every world`));', ''], tests: [TOOLS], by: 'what failed the last time' },
 ];

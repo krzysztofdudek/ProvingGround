@@ -11,6 +11,9 @@ export function openLoan(shed: Shed, tool: string): Loan | undefined {
   return loan;
 }
 
+/** The same loan, whatever has become of it since. A tool can have come back and gone out again. */
+export const isSame = (one: Loan, other: Loan) => one.tool === other.tool && one.person === other.person && one.from === other.from;
+
 /** A tool is late from the day after its last one. */
 export const isLate = (loan: Loan, now: string) => !loan.back && loan.due.slice(0, 10) < now.slice(0, 10);
 

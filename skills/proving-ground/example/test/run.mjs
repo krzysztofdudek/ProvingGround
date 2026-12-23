@@ -5,21 +5,26 @@
 //                                     shipped program, and the law over every file
 //   node test/run.mjs --provider      the contracts against the test account of a service on the network, and nothing else
 //   … --jobs <n>                      on fewer cores, when others need the machine
+//   … --on                            the rest too, when what failed the last time fails again
+// What failed the last time runs first. The last line, REPORT, says what was real; copy it as it stands.
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, globSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lostIn } from './places.mjs';
+import { linesOf, watchedBy } from './watch.mjs';
 
-// Fit these to the project. Only the person who owns it raises the two limits.
+// Fit these to the project. Only the person who owns it raises the limit or lets a test be skipped.
 /** The tests in memory, the contracts, and those that need something real. */
 const FILES = { memory: 'test/behaviour/**/*.test.ts', contracts: 'test/contracts/**/*.test.ts', whole: 'test/{smoke,browser}/**/*.test.ts' };
-/** The processor time the run before a commit may take, about three times what it takes today. Not the clock on the wall: a busy machine stretches that. */
-const BUDGET_MS = 3000;
-/** How many programs the tests of a run may start. Processor time does not see what those do, and their number is the same on every machine. */
-const PROGRAMS_MOST = { commit: 0, all: 2 };
+/** How many programs the tests of a file may start, with those that these start in turn; one that is not here starts none. The one budget: their number is the same on every machine, and a busy one stretches the clock and the processor time alike. */
+const PROGRAMS_MOST = { 'test/smoke/programs.test.ts': 2, 'test/smoke/tools.test.ts': 5 };
+/** Tests that may be skipped, as 'the name of the test': 'why, and who allowed it'. */
+const MAY_SKIP = {};
+/** The ports that are real in every world. */
+const ALWAYS_REAL = 'sim/real-only.ts';
 
 /** Far from UTC, so that a day or an hour taken from the zone of the machine shows, whatever that zone is. */
 const ZONE = 'Pacific/Kiritimati';
@@ -40,8 +45,11 @@ const jobs = (at >= 0 && Number(given[at + 1])) || availableParallelism();
 const only = given.filter((one, index) => !one.startsWith('--') && (at < 0 || index !== at + 1));
 const [all, provider] = [given.includes('--all'), given.includes('--provider')];
 const quick = !all && !provider && !only.length;
+/** In a copy that holds a planted fault, test/planted.mjs sets PLANTED to the file where it wants to read what the tests did. */
+const inCopy = Boolean(process.env.PLANTED);
 const TIMES = join(tmpdir(), `test-times-${createHash('sha256').update(root).digest('hex').slice(0, 12)}.json`);
-const known = (() => { try { return JSON.parse(readFileSync(TIMES, 'utf8')); } catch { return {}; } })();
+/** How long each file took the last time, and which failed. */
+const { ms: known = {}, red = [] } = (() => { try { return JSON.parse(readFileSync(TIMES, 'utf8')); } catch { return {}; } })();
 const found = (pattern) => globSync(pattern, { cwd: root }).filter((file) => !only.length || only.includes(file)).sort();
 const [memory, contracts, whole] = [FILES.memory, FILES.contracts, FILES.whole].map(found);
 /** The contracts are the only tests that a run leaves out by name, so they run apart from the others. */
@@ -49,6 +57,12 @@ const groups = [
   { files: contracts, args: [provider ? '--test-name-pattern=/^provider /' : `--test-skip-pattern=/^(provider${quick ? '|real' : ''}) /`] },
   ...provider ? [] : [{ files: [...memory, ...quick ? [] : whole], args: [] }],
 ];
+
+const files = groups.flatMap((group) => group.files);
+const first = inCopy || given.includes('--on') ? [] : files.filter((file) => red.includes(file));
+/** What failed the last time comes first, and the rest only once that is green. */
+const rounds = [first, files.filter((file) => !first.includes(file))].filter((round) => round.length)
+  .map((round) => groups.map((group) => ({ ...group, files: group.files.filter((file) => round.includes(file)) })));
 
 /** Shares the files of a group out by the time they took last, so that every process ends at about the same moment. */
 function shares({ files, args }) {
@@ -65,11 +79,14 @@ function shares({ files, args }) {
 }
 
 const running = new Set();
-process.on('exit', () => { for (const child of running) child.kill('SIGKILL'); });
+/** What the tests started and read. */
+const place = inCopy ? undefined : mkdtempSync(join(tmpdir(), 'test-run-'));
+const LOG = process.env.PLANTED ?? join(place, 'log');
+process.on('exit', () => { for (const child of running) child.kill('SIGKILL'); if (place) rmSync(place, { recursive: true, force: true }); });
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(1));
 
 function runShare(share) {
-  const child = spawn(process.execPath, ['--test', '--test-isolation=none', '--test-force-exit', `--test-timeout=${TEST_HANGS_MS}`, `--test-reporter=${new URL('reporter.mjs', import.meta.url)}`, ...share.args, ...share.files], { cwd: root, env: { ...process.env, TZ: ZONE }, stdio: ['ignore', 'pipe', 'pipe'], timeout: RUN_HANGS_MS, killSignal: 'SIGKILL' });
+  const child = spawn(process.execPath, ['--test', '--test-isolation=none', '--test-force-exit', `--test-timeout=${TEST_HANGS_MS}`, `--test-reporter=${new URL('reporter.mjs', import.meta.url)}`, ...share.args, ...share.files], { cwd: root, env: { ...process.env, TZ: ZONE, ...watchedBy(LOG) }, stdio: ['ignore', 'pipe', 'pipe'], timeout: RUN_HANGS_MS, killSignal: 'SIGKILL' });
   running.add(child);
   let [out, bad] = ['', ''];
   child.stdout.setEncoding('utf8').on('data', (part) => { out += part; });
@@ -77,16 +94,21 @@ function runShare(share) {
   return new Promise((resolve) => { child.once('close', (code, signal) => {
     running.delete(child);
     const lines = out.split('\n').flatMap((line) => { try { return [JSON.parse(line)]; } catch { return []; } });
-    resolve({ files: share.files, code: code ?? signal, bad, tests: lines.filter((line) => 'name' in line), ...lines.find((line) => 'busy' in line) ?? { busy: 0, programs: 0, left: [] } });
+    resolve({ files: share.files, code: code ?? signal, bad, tests: lines.filter((line) => 'name' in line), ...lines.find((line) => 'busy' in line) ?? { busy: 0, left: [] } });
   }); });
 }
 
 const began = performance.now();
-const waiting = groups.flatMap(shares).toSorted((a, b) => b.ms - a.ms);
 const done = [];
-await Promise.all(Array.from({ length: Math.min(jobs, waiting.length) }, async () => { for (let share = waiting.shift(); share; share = waiting.shift()) done.push(await runShare(share)); }));
+const isRed = (share) => share.code !== 0;
+for (const round of rounds) {
+  if (done.some(isRed)) break;
+  const waiting = round.flatMap(shares).toSorted((a, b) => b.ms - a.ms);
+  await Promise.all(Array.from({ length: Math.min(jobs, waiting.length) }, async () => { for (let share = waiting.shift(); share; share = waiting.shift()) done.push(await runShare(share)); }));
+}
+const notRun = files.filter((file) => !done.some((share) => share.files.includes(file)));
 const wall = performance.now() - began;
-const law = all && !only.length && existsSync(join(root, '.lawcheck')) ? spawnSync('lawcheck', ['check', '--full', '--strict'], { cwd: root, encoding: 'utf8' }) : { status: 0 };
+const law = all && !only.length && !notRun.length && existsSync(join(root, '.lawcheck')) ? spawnSync('lawcheck', ['check', '--full', '--strict'], { cwd: root, encoding: 'utf8' }) : { status: 0 };
 
 const seconds = (ms) => `${(ms / 1000).toFixed(2)} s`;
 /** Node names no file for a test file that does not load. */
@@ -96,13 +118,15 @@ const tests = told.filter((one) => !one.skipped && !one.group);
 const skipped = told.filter((one) => one.skipped);
 const failed = tests.filter((one) => !one.ok);
 const broken = done.filter((share) => share.code !== 0 && share.tests.every((one) => one.ok || one.skipped));
-const sum = (of) => done.reduce((so, share) => so + share[of], 0);
-const [busy, programs] = [sum('busy'), sum('programs')];
+const busy = done.reduce((so, share) => so + share.busy, 0);
+const programs = existsSync(LOG) ? linesOf(readFileSync(LOG, 'utf8')).filter((line) => 'started' in line).length : 0;
 
-/** The name of a test in a contract starts with its side and its port: `real store: …`. That is all this run knows of what was real, beside the programs it counts. */
+/** The name of a test in a contract starts with its side and its port: `real store: …`. With the ports that are real in every world and the programs it counts, that is all this run knows of what was real. */
 const sideOf = ({ name, file }) => contracts.includes(file) ? /^(simulated|real|provider) (.+?):/.exec(name) : null;
 const real = [...new Set(tests.map(sideOf).filter((one) => one && one[1] !== 'simulated').map(([, side, port]) => side === 'real' ? port : `${port} at its provider`))].sort();
-if (programs) real.push(`${programs} programs the tests started`);
+const always = tests.some((one) => memory.includes(one.file)) && existsSync(join(root, ALWAYS_REAL)) ? Object.keys((await import(new URL(ALWAYS_REAL, `file://${root}`))).ALWAYS_REAL) : [];
+real.push(...always.map((port) => `${port} in every world`));
+if (programs) real.push(`${programs} programs`);
 
 const [perFile, perPart, still] = [{}, {}, {}];
 for (const one of told.filter(({ top, skipped: left }) => top && !left)) {
@@ -110,14 +134,14 @@ for (const one of told.filter(({ top, skipped: left }) => top && !left)) {
   if (!one.programs && (memory.includes(one.file) || sideOf(one)?.[1] === 'simulated')) (still[one.file] ??= []).push(one);
 }
 for (const [file, ms] of Object.entries(perFile)) { const part = file.split('/')[1]; perPart[part] = (perPart[part] ?? 0) + ms; }
-try { writeFileSync(TIMES, JSON.stringify({ ...known, ...perFile })); } catch (error) { console.log(`the times are not kept for the next run: ${error.message}`); }
+const redNow = [...failed.map((one) => one.file), ...broken.flatMap((share) => share.files)];
+if (!inCopy) try { writeFileSync(TIMES, JSON.stringify({ ms: { ...known, ...perFile }, red: [...new Set([...red.filter((file) => notRun.includes(file) || !files.includes(file)), ...redNow])] })); } catch (error) { console.log(`the times are not kept for the next run: ${error.message}`); }
 
-console.log(`Real: ${real.join(', ') || 'nothing'}.`);
 for (const one of failed) console.log(`FAILED ${one.name}\n  ${one.file}\n  ${one.why ?? ''}`);
 for (const { code, files, bad } of broken) console.log(`FAILED to run ${files.join(', ')}: ended with ${code}\n${bad}`);
 if (law.status !== 0) console.log(`FAILED the law\n${law.error?.message ?? `${law.stdout}${law.stderr}`}`);
 for (const one of skipped) console.log(`SKIPPED ${one.name}\n  ${one.file}`);
-console.log(`${tests.length} tests, ${failed.length} failed, ${skipped.length} skipped, ${seconds(wall)}, ${seconds(busy)} of processor time${programs ? ' without the programs they started' : ''}, ${done.length} processes`);
+if (notRun.length) console.log(`NOT RUN ${notRun.length} files: ${first.length} that failed the last time ran first, and what still fails is mended first; --on runs them all the same`);
 console.log(`parts: ${Object.entries(perPart).map(([part, ms]) => `${part} ${seconds(ms)}`).join(', ')}`);
 const most = (of) => told.filter((one) => one.top && one[of]).toSorted((a, b) => b[of] - a[of]).slice(0, 3);
 console.log(`longest: ${most('ms').map(({ name, ms }) => `${seconds(ms)} ${name}`).join(' · ')}`);
@@ -126,22 +150,21 @@ if (stood.length) console.log(`stood still, for time or for a program: ${stood.m
 // Other programs on this machine and the ones a test starts look like idle time too, so it says where to look and fails nothing.
 if (wall > IDLE_COUNTS_FROM_MS) console.log(`idle: ${Math.round(Math.max(0, 1 - busy / (wall * Math.min(jobs, done.length))) * 100)}% of the ${Math.min(jobs, done.length)} places it took`);
 
-const files = groups.flatMap((group) => group.files);
 const list = new URL('planted-faults.mjs', import.meta.url);
-/** In a copy that holds a planted fault, test/planted.mjs sets PLANTED. */
-const planted = existsSync(list) && !process.env.PLANTED ? Object.values(await import(list)).flat() : [];
-const programsMost = PROGRAMS_MOST[quick ? 'commit' : 'all'];
+const planted = existsSync(list) && !inCopy ? Object.values(await import(list)).flat() : [];
+const programsMost = files.filter((file) => !notRun.includes(file)).reduce((sum, file) => sum + (PROGRAMS_MOST[file] ?? 0), 0);
 const faults = [
   tests.length === 0 && 'no test ran',
   ...only.filter((file) => !files.includes(file)).map((file) => `this run holds no ${file}`),
   ...files.filter((file) => /\.only\(|\bonly:\s*true/.test(readFileSync(join(root, file), 'utf8'))).map((file) => `${file} holds an "only", and it keeps the tests beside it from running`),
   ...tests.filter((one) => contracts.includes(one.file) && !sideOf(one)).map(({ name, file }) => `"${name}" in ${file} has to start with its side and its port, such as "real store: "`),
-  quick && busy > BUDGET_MS && `the tests took ${seconds(busy)} of processor time and may take ${seconds(BUDGET_MS)}; make the longest faster`,
-  programs > programsMost && `the tests started ${programs} programs and may start ${programsMost}; run the code inside the test`,
+  ...skipped.filter(({ name }) => !MAY_SKIP[name]?.trim()).map(({ name, file }) => `"${name}" in ${file} is skipped; whether it may be is for the person who owns the project to say`),
+  programs > programsMost && `the run started ${programs} programs and its files may start ${programsMost}; run the code inside the test`,
   ...Object.entries(still).map(([file, some]) => ({ file, ms: some.reduce((so, one) => so + one.stood, 0), longest: some.toSorted((a, b) => b.stood - a.stood)[0].name })).filter(({ ms }) => ms >= WAITS_FROM_MS)
     .map(({ file, ms, longest }) => `the tests of ${file} stood still for ${seconds(ms)}, "${longest}" the longest; a limit or a pause in the code they run is handed in, like the clock`),
   ...done.flatMap(({ left, files: those }) => left.map((one) => `a program was left running by ${those.join(', ')}: ${one}`)),
   ...planted.map((fault) => [fault.what, lostIn(root, fault)]).filter(([, lost]) => lost).map(([what, lost]) => `the planted fault "${what}" plants nothing: ${lost}`),
 ].filter(Boolean);
 for (const fault of faults) console.log(`FAULT ${fault}`);
+console.log(`REPORT Real: ${real.join(', ') || 'nothing'}. ${tests.length} tests, ${failed.length} failed, ${skipped.length} skipped${notRun.length ? `, ${notRun.length} files not run` : ''}, ${seconds(wall)}, ${seconds(busy)} of processor time${programs ? ' without the programs' : ''}`);
 process.exitCode = failed.length || broken.length || law.status !== 0 || faults.length ? 1 : 0;

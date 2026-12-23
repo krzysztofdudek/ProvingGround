@@ -1,5 +1,6 @@
 import { THROWN } from './lib/allowed.mjs';
-import { child, takenFrom, textIn, walk } from './lib/tree.mjs';
+import { takenFrom } from './lib/taken.mjs';
+import { child, textIn, walk } from './lib/tree.mjs';
 
 export async function check({ files: [file] }) {
   const { root } = await file.tree();
