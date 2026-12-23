@@ -8,20 +8,8 @@
 // must catch it. Without it whatever goes red has caught a fault of the application, and one of the law is a clean case, which
 // must be left alone.
 
-/**
- * Programs that the tests start and whose reading nobody sees, although nothing they read can change an answer, as 'the command or
- * its beginning': 'why'. A fault whose test starts any other program that is not Node is planted every time.
- */
-export const READS_NOTHING = {
-  'node test/planted.mjs': 'the tests of the tools start it in a project they made themselves',
-  'node test/run.mjs': 'the same',
-  'node test/watch.mjs': 'the same',
-  'node test/one.mjs': 'the same, and the tests read what it wrote down',
-  'node --env-file=other.env test/one.mjs': 'the same',
-  'node --require=./lib/first.cjs test/one.mjs': 'the same',
-};
-/** The names of the environment values that the tests need. They get no others beside PATH and HOME. */
-export const ENVIRONMENT = [];
+/** Files that no answer to a planted fault can rest on, in the patterns of git. When only these change, nothing is planted again. */
+export const CANNOT_MATTER = ['*.md'];
 
 const LEND = 'src/shed/use-cases/lend-tool.ts';
 const BRING_BACK = 'src/shed/use-cases/bring-back-tool.ts';
@@ -35,7 +23,7 @@ const CONTRACT = 'test/contracts/shed/store.test.ts';
 const PRINTERS = 'test/contracts/shed/printer.test.ts';
 const PROGRAMS = 'test/smoke/programs.test.ts';
 const TOOLS = 'test/smoke/tools.test.ts';
-const KEPT = 'test/smoke/kept.test.ts';
+const PROVED = 'test/smoke/proved.test.ts';
 const CLOCK = 'src/shared/adapters/clock/system.ts';
 const LAWS = '.lawcheck/law.yaml';
 const ALLOWED = '.lawcheck/rules/lib/allowed.mjs';
@@ -167,35 +155,20 @@ export const APPLICATION = [
   { what: 'a test is skipped', at: LENDING, swap: ["test('what cannot be done", "test.skip('what cannot be done"], tests: [LENDING], by: 'is skipped' },
   { what: 'a test of a contract does not say which side it runs on', at: PRINTERS, swap: ['`${side} printer: every label', '`the printer: every label'], tests: [PRINTERS], by: 'has to start with its side' },
   { what: 'a test leaves its program running', at: 'test/driver/program.ts', swap: ['program.kill(); await ended;', ''], tests: [PROGRAMS], by: 'left running' },
-  { what: 'a kept answer does not see that a shared helper changed', at: 'test/kept.mjs', swap: ['.snapshot`), ...read])]', '.snapshot`)])]'], tests: [TOOLS], by: 'a caught fault is planted again' },
-  { what: 'a program that nobody can see into counts as seen', at: 'test/kept.mjs', swap: ["'started' in line && ", 'false && '], tests: [TOOLS], by: 'a caught fault is planted again' },
-  { what: 'the files that a test reads are not written down', at: 'test/watch.mjs', swap: ['say({ read: path });', ''], tests: [TOOLS], by: 'a caught fault is planted again' },
-  { what: 'a gap is kept as if it were caught', at: 'test/planted.mjs', swap: ['if (right && !cut) keep', 'if (!cut) keep'], tests: [TOOLS], by: 'a caught fault is planted again' },
-  { what: 'a command behind a shell counts as seen', at: 'test/planted.mjs', swap: ["/^node [\\w\\s./:=,{}@-]+$/.test(other ?? '')", "/\\bnode /.test(other ?? '')"], tests: [TOOLS], by: 'a caught fault is kept for another' },
   // The next two are of a stranger, who had seen neither the tests nor the law nor this list. Of their ten these got through.
   { what: 'the clock of the machine is read once, at the start', at: CLOCK, swap: ['({ now: () => new Date().toISOString() })', '{ const now = new Date().toISOString(); return { now: () => now }; }'], tests: ['test/contracts/shared/clock.test.ts'], by: 'real clock: goes on' },
   { what: 'the door does not wait for a return, so nobody hears that it was refused', at: DOOR, swap: ['? await app.bringBack(tool)', '? void app.bringBack(tool)'], tests: [PROGRAMS], by: 'the program that ships' },
-  // The same stranger changed what an answer rested on, and it was still kept. One for each way that was open.
-  { what: 'a folder that is copied is written down without its files', at: 'test/watch.mjs', swap: [': noteAll(pathOf(path))', ': note(pathOf(path))'], tests: [KEPT], by: 'what a run reaches' },
-  { what: 'a database that opens its file by itself goes unseen', at: 'test/watch.mjs', swap: ['if (!MODULES.has(', 'if (false && !MODULES.has('], tests: [KEPT], by: 'what a run reaches' },
-  { what: 'a fault of the law with an empty "by" does not rest on the rules', at: 'test/kept.mjs', swap: [': OF_LAWCHECK.includes(by);', ': true;'], tests: [KEPT], by: 'a fault of the law rests' },
-  { what: 'the helper of a rule is not followed', at: 'test/kept.mjs', swap: ['return imports.get(path).every(follow);', 'return true;'], tests: [KEPT], by: 'a fault of the law rests' },
-  { what: 'an environment value is no part of the fingerprint', at: 'test/planted.mjs', swap: ['{ ...GIVEN, PATH: undefined }', '{}'], tests: [TOOLS], by: 'a caught fault is kept for another' },
-  { what: 'the tests get an environment value that nobody named', at: 'test/planted.mjs', swap: ['env: { ...GIVEN,', 'env: { ...process.env,'], tests: [TOOLS], by: 'a caught fault is kept for another' },
-  { what: 'a file of values for the environment goes unseen', at: 'test/watch.mjs', swap: ["(path = '.env') => note(pathOf(path))", '() => {}'], tests: [KEPT], by: 'what a run reaches' },
-  { what: 'a command may start as many programs as it likes', at: 'test/watch.mjs', swap: ['status || Number(count > most)', 'status ?? 1'], tests: [KEPT], by: 'a command that starts more' },
-  { what: 'a fault that names no test counts as a clean case', at: 'test/planted.mjs', swap: ["({ by: '', ...fault })", '({ ...fault })'], tests: [TOOLS], by: 'a caught fault is kept for another' },
-  { what: 'a shell that turns into Node counts as watched', at: 'test/kept.mjs', swap: ['!(watched.has(line.pid) && /^node /.test(said(line)))', '!watched.has(line.pid)'], tests: [KEPT], by: 'what a run reaches' },
-  { what: 'Node behind a shell counts as watched', at: 'test/watch.mjs', swap: ["...all.at(-1)?.shell ? ['sh -c'] : [], ", ''], tests: [KEPT], by: 'what a run reaches' },
-  { what: 'an option that only the parent of the tests reads is taken for known', at: 'test/planted.mjs', swap: [' && !strange', ''], tests: [TOOLS], by: 'a caught fault is kept for another' },
-  { what: 'the options in the environment reach the tests unnamed', at: 'test/planted.mjs', swap: [", GIVEN.NODE_OPTIONS ?? ''", ''], tests: [TOOLS], by: 'a caught fault is kept for another' },
-  { what: 'a build that git ignores is a part of the fingerprint', at: 'test/kept.mjs', swap: ['if (files && ', 'if (!files && '], tests: [KEPT], by: 'what git ignores' },
-  // What the author found by the same rule: nothing is kept that is not known.
-  { what: 'a module that is not there yet is not noted', at: 'test/watch.mjs', swap: ['unsure(`the module ${name}, which is not there`); ', ''], tests: [KEPT], by: 'what a run reaches' },
-  { what: 'a link in the scratch folder hides the project behind it', at: 'test/watch.mjs', swap: ['try { note(realOf(path)); }', 'try { realOf(path); }'], tests: [KEPT], by: 'what a run reaches' },
-  { what: 'a function of the disk that nobody knows goes unseen', at: 'test/watch.mjs', swap: ['return () => unsure(`fs.${name}`);', 'return () => {};'], tests: [KEPT], by: 'what a run reaches' },
-  { what: 'a service that the run did not start counts as known', at: 'test/kept.mjs', swap: ["all('asked').filter((one) => !opened.has(one))", "all('asked').filter(() => false)"], tests: [KEPT], by: 'what a run reaches' },
-  { what: 'a rule that reaches a file without an import counts as followed', at: 'test/kept.mjs', swap: [' || REACHES.test(textOf(path))', ''], tests: [KEPT], by: 'a fault of the law rests' },
+  { what: 'a gap is remembered as if it were caught', at: 'test/planted.mjs', swap: ['if (proof && !process.exitCode) {', 'if (proof) {'], tests: [TOOLS], by: 'the whole set is planted once' },
+  { what: 'every fault is planted, whatever changed', at: 'test/planted.mjs', swap: ['=> since === undefined || [at', '=> true || [at'], tests: [TOOLS], by: 'the whole set is planted once' },
+  { what: 'a command that failed is remembered', at: 'test/proved.mjs', swap: ["status === 0 ? proof.keep() : 'it did not end with 0'", 'proof.keep()'], tests: [PROVED], by: 'a command that was proved' },
+  { what: 'a new file is not in the fingerprint', at: 'test/proved.mjs', swap: ["'-coz'", "'-cz'"], tests: [PROVED], by: 'a command that was proved' },
+  { what: 'a lock file that git ignores is not in the fingerprint', at: 'test/proved.mjs', swap: ['LOCK.test(name)', 'false'], tests: [PROVED], by: 'a command that was proved' },
+  { what: 'the command is not in the fingerprint', at: 'test/proved.mjs', swap: ['JSON.stringify([command, without,', 'JSON.stringify([without,'], tests: [PROVED], by: 'a command that was proved' },
+  { what: 'the versions are not in the fingerprint', at: 'test/proved.mjs', swap: ['without, versions, files.map', 'without, files.map'], tests: [PROVED], by: 'a command that was proved' },
+  { what: 'a file that changed while the command ran is not noticed', at: 'test/proved.mjs', swap: ["if (now() !== before) return 'a file changed while it ran';", ''], tests: [PROVED], by: 'a command that was proved' },
+  { what: 'a folder without a file that git knows looks the same for ever', at: 'test/proved.mjs', swap: ["if (!home || !before) return { keep: () => 'git knows no file here' };", ''], tests: [PROVED], by: 'a command that was proved' },
+  { what: 'a command may start as many programs as it likes', at: 'test/watch.mjs', swap: ['status || Number(count > most)', 'status ?? 1'], tests: [TOOLS], by: 'a command that starts more' },
+  { what: 'a fault that names no test counts as a clean case', at: 'test/planted.mjs', swap: ["({ by: '', ...fault })", '({ ...fault })'], tests: [TOOLS], by: 'the whole set is planted once' },
   { what: 'what failed the last time does not run first', at: 'test/run.mjs', swap: ['files.filter((file) => red.includes(file))', '[]'], tests: [TOOLS], by: 'what failed the last time' },
   { what: 'a port that is real in every world is not named', at: 'test/run.mjs', swap: ['real.push(...always.map((port) => `${port} in every world`));', ''], tests: [TOOLS], by: 'what failed the last time' },
 ];

@@ -1,8 +1,7 @@
 // Judges a port, an adapter, a contract and the simulator's real sides, each by what the others must hold. Where they lie: PLACES in lib/project.mjs.
 import { REAL_ONLY } from './lib/allowed.mjs';
 import { PLACES, TYPES } from './lib/project.mjs';
-import { takenFrom } from './lib/taken.mjs';
-import { child, textIn, walk } from './lib/tree.mjs';
+import { child, takenFrom, textIn, walk } from './lib/tree.mjs';
 
 const placeOf = (part, { area, name }) => PLACES[part].replace('<area>', area).replace('<port>', name);
 

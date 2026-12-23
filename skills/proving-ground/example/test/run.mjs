@@ -22,7 +22,7 @@ if (process.env.NODE_TEST_CONTEXT) throw new Error('a test runner took this prog
 /** The tests in memory, the contracts, and those that need something real. */
 const FILES = { memory: 'test/behaviour/**/*.test.ts', contracts: 'test/contracts/**/*.test.ts', whole: 'test/{smoke,browser}/**/*.test.ts' };
 /** How many programs the tests of a file may start, with those that these start in turn; one that is not here starts none. The one budget: their number is the same on every machine, and a busy one stretches the clock and the processor time alike. */
-const PROGRAMS_MOST = { 'test/smoke/programs.test.ts': 2, 'test/smoke/kept.test.ts': 19, 'test/smoke/tools.test.ts': 11 };
+const PROGRAMS_MOST = { 'test/smoke/programs.test.ts': 2, 'test/smoke/proved.test.ts': 18, 'test/smoke/tools.test.ts': 15 };
 /** Tests that may be skipped, as 'the name of the test': 'why, and who allowed it'. */
 const MAY_SKIP = {};
 /** The ports that are real in every world. */
@@ -47,7 +47,7 @@ const jobs = (at >= 0 && Number(given[at + 1])) || availableParallelism();
 const only = given.filter((one, index) => !one.startsWith('--') && (at < 0 || index !== at + 1));
 const [all, provider] = [given.includes('--all'), given.includes('--provider')];
 const quick = !all && !provider && !only.length;
-/** In a copy that holds a planted fault, test/planted.mjs sets PLANTED to the file where it wants to read what the tests did. */
+/** In a copy that holds a planted fault, test/planted.mjs sets PLANTED. */
 const inCopy = Boolean(process.env.PLANTED);
 const TIMES = join(tmpdir(), `test-times-${createHash('sha256').update(root).digest('hex').slice(0, 12)}.json`);
 /** How long each file took the last time, and which failed. */
@@ -81,10 +81,10 @@ function shares({ files, args }) {
 }
 
 const running = new Set();
-/** What the tests started and read. */
-const place = inCopy ? undefined : mkdtempSync(join(tmpdir(), 'test-run-'));
-const LOG = process.env.PLANTED ?? join(place, 'log');
-process.on('exit', () => { for (const child of running) child.kill('SIGKILL'); if (place) rmSync(place, { recursive: true, force: true }); });
+/** What the tests started. */
+const place = mkdtempSync(join(tmpdir(), 'test-run-'));
+const LOG = join(place, 'log');
+process.on('exit', () => { for (const child of running) child.kill('SIGKILL'); rmSync(place, { recursive: true, force: true }); });
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(1));
 
 function runShare(share) {
