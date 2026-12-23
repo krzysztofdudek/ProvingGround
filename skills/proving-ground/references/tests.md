@@ -43,16 +43,17 @@ A test that fits an upper row does not go into a lower one.
 - A skipped test fails the run until `MAY_SKIP` in `run.mjs` names it, with the reason and who allowed it.
 - `PROGRAMS_MOST` says how many programs each test file may start. A file that is not in it starts none.
 - Each planted fault of the application names the test files that should see it, and only they run. Its `by` is a part of the name of the test that must go red. A fault without test files wakes with every change.
+- A rule with `scope: project` cannot be judged by a planted fault yet, because the script asks Lawcheck about one file.
 
 ## What a planted fault rests on
 
 `planted.mjs` watches every Node program of a run, down to the ones that the tests start. A caught fault is kept with a fingerprint of the files they read, of the environment, and of the versions of Node and Lawcheck. Where one thing is not certain, nothing is kept: the fault runs again the next time, and the last lines say why. That happens to a run that
 
-- started a program nobody can see into, such as a browser or git. Name the harmless ones in `READS_NOTHING` in `planted-faults.mjs`, each with its reason;
+- started a program nobody can see into, such as a browser, git or a shell. Name the harmless ones in `READS_NOTHING` in `planted-faults.mjs`, each with its reason;
 - read a file outside the project, or asked a service that it did not start itself;
-- used a part of Node that the watch does not know, such as `node:sqlite`;
+- used a part of Node that the watch does not know, such as `node:sqlite`, or tried to load a module that is not there;
 - was cut, because it did not end;
-- went through `--tests`, unless the command is one `node` program without quotes or a star.
+- went through `--tests`, unless the command is one `node` program without quotes, a star or an option that the script does not know.
 
 **The tests get `PATH`, `HOME` and what `ENVIRONMENT` in the same file names,** and no other value of the environment. When they are red before any fault is planted, look there first.
 

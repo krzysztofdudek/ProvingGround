@@ -19,7 +19,7 @@ Your project keeps the files it copied from the example, and they go on working.
 
 ### Added
 
-- A caught fault is planted again only when something it rests on has changed: the code it breaks, its test, or any other file that the run read. Where the script cannot tell what a run rested on, it keeps nothing and prints why. In the example the second run plants none of the 126 faults.
+- A caught fault is planted again only when something it rests on has changed: the code it breaks, its test, or any other file that the run read. Where the script cannot tell what a run rested on, it keeps nothing and prints why. In the example the second run plants none of the 132 faults.
 - `node test/planted.mjs --since <commit>` plants only the faults that your change touches. `--again` plants all of them anew, for a release.
 - An order for somebody who has not seen your tests, to plant ten faults in the places that authors miss. `node test/planted.mjs --from <file>` plants their list.
 - What to do with a red test: when the test follows the request, when the code is wrong, and what the agent asks you before it touches the test.
@@ -36,7 +36,7 @@ Your project keeps the files it copied from the example, and they go on working.
 - When the same tests can run on the finished program and inside the test, both ways stay.
 - A planted fault of the application without `by` is caught by whatever goes red. Before, it counted as a clean case, so the answer was the wrong way round.
 - The runner cuts a hanging test after two minutes. It was 20 seconds, and a busy machine reached that with good tests.
-- The pages an agent reads have 5,000 words together, down from 7,000.
+- The pages an agent reads have 5,100 words together, down from 7,000.
 
 ### Fixed
 
