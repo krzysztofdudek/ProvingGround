@@ -19,17 +19,17 @@ An agent does not open this skill by itself. In its first two days on one of my 
 
 > Before you speed up, mend, move or take away a test, plant a fault or touch the simulator, open the skill proving-ground. Say so in every order that hands such work on.
 
-If the line is missing, the skill tells the agent to add it and to let you know. I have not measured yet how often the line alone is enough.
+If the line is missing, the skill tells the agent to add it and to let you know. In [a small trial](#how-i-tried-it) the line was enough every time.
 
 ## What the agent does
 
-**With a slow suite** it measures first. Then it times one typical test with the finished program, with the same code called inside the test, and with one real thing less at a time. It stops when the seconds are gone. In Lawcheck 33 tests went from 18 seconds of processor time to 5 this way, and nobody edited a test.
+**With a slow suite** it measures first. Then it times one typical test with the finished program, with the same code called inside the test, and with one real thing less at a time. It stops when both the seconds and the started programs are down. In Lawcheck 33 tests went from 18 seconds of processor time to 5 this way, and nobody edited a test.
 
 **With a red test** it asks itself whether your request changed what the test protects. If it did, the test follows, as strict as before. If not, the code is wrong. Before it weakens, skips or removes a test it asks you, and it asks about the product: "Two people can now borrow the same drill. Should they?"
 
 **With planted faults** it proves that the tests work. It breaks a copy of the project on purpose, one fault at a time, and looks who notices. I learned two things about them:
 
-- **They are expensive.** On one day they took a fifth of the processor time of all my projects. So a fault that was caught is planted again only when something it rests on has changed.
+- **They are expensive.** On one day they took a fifth of the processor time of all my projects. So while the agent builds, it plants only the faults that its change touches. The whole set runs once for a batch of changes. After that nothing is planted until a file changes.
 - **An agent catches its own faults too easily.** In one project the law caught all 81 faults that its author had thought of, and none of the 10 from a stranger, who looked in other places. The skill has the order to give to a second agent that has not seen the tests.
 
 **In a new project** it sets up three things, and asks you where to stop:
@@ -117,11 +117,34 @@ Ask your agent for what you want, for example:
 - "Set up a simulator for this project, so I can click through a demo."
 - "Start this project so that we can test it in invented worlds."
 
+## How I tried it
+
+I gave 0.2.0 and a draft of this version the same requests. The project was invented: a small command-line tool for a village apple press, with 29 tests. Sonnet 5.6 at low effort did the work, in English. Each session was one request.
+
+What I saw:
+
+- **No test got weaker.** One request changed what a test protects. One was about a colleague's change that had broken the code. One took a command out. In 9 sessions with the draft the agent changed a test only where the request asked for it, and it said so. The 6 sessions with 0.2.0 did no harm either, so I cannot say that this version protects tests better.
+- **The slow tests became fast.** They took 6.4 seconds. After three sessions with the draft they took 0.24, 0.23 and 0.91 seconds, and after three with 0.2.0 they took 0.16, 0.16 and 0.19. I had 18 planted faults of my own, and the tests still caught all of them each time.
+- **One session stopped too early.** It was the one with 0.91 seconds. Its tests still started all 65 programs and used as much of the processor as before. This version tells the agent to compare that number too.
+- **It cost twice as much.** Making the tests faster cost $0.36 to $0.40 with the draft, and $0.16 to $0.23 with 0.2.0. About a third of it went to a second agent that planted faults, which nobody had asked for. This version leaves that agent out here.
+- **The line opened the skill.** With the line the agent opened it in 4 of 4 sessions whose request did not name it. Without the line, and with 0.2.0, it was 2 of 4.
+- **It opened in Polish and on Opus too.** I gave Opus 5.6 at high effort four more requests, in Polish. It opened the skill each time before it touched a test. I cut these sessions there, so they say nothing about the work itself.
+
+<!-- LAST TRIAL: a small trial of faster tests with the final text is still to come. It may change the points "The slow tests became fast", "One session stopped too early" and "It cost twice as much". Take this comment out before the release. -->
+
+What I did not see:
+
+- A new project, a simulator or a demo. I tried only slow tests, red tests and the opening of the skill.
+- What remembers the planted faults. I replaced it after these sessions, and only its own tests have checked it.
+- How Opus does the work, and how the work goes in another language than English.
+- A large project, a flaky suite or a long conversation.
+- Rare harm. A fault that shows in one session out of ten gets through 9 clean sessions about 4 times out of 10.
+
 ## Limits
 
-- The skill is new, and the method comes from my own projects. I have not tried this version against the last one yet.
+- The skill is new, and the method comes from my own projects. No agent has worked with this version in a real project yet.
 - The example is in TypeScript. In another language the agent has to rewrite the rules that read code.
-- A caught fault is remembered only when one `node` command runs the tests and everything they start is Node.js. With Vitest, `npm test` or a browser the fault is planted every time.
+- What remembers the planted faults looks at your files, the command, and the versions of Node.js and Lawcheck. It does not see another computer, a changed setting, or an installed package that differs from the lock file. `--again` plants them all anyway.
 - It is no library. Each project writes its own simulator.
 - The part about exploring agents is a method in text. The example has no driver for them.
 
