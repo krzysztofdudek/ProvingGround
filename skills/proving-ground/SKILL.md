@@ -53,7 +53,7 @@ Step 2 needs one door: a function that takes the arguments, environment, folder,
 
 ## Planted faults
 
-Break a copy of the project on purpose, one fault at a time, and see whether a test or the law notices. `planted.mjs` plants the list in `planted-faults.mjs`; it needs `kept.mjs`, `places.mjs` and `watch.mjs` beside it.
+Break a copy of the project on purpose, one fault at a time, and see whether a test or the law notices. `planted.mjs` plants the list in `planted-faults.mjs`; it needs `kept.mjs`, `places.mjs` and `watch.mjs` beside it. With another runner than `test/run.mjs` add `--tests '<command>'`.
 
 | When | What runs |
 |---|---|
