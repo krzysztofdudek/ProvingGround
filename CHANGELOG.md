@@ -16,14 +16,14 @@ Your project keeps the files it copied from the example, and they go on working.
 
 ### Added
 
-- `node test/planted.mjs` remembers that all faults were caught. It plants none until a file, the command, or the version of Node.js or Lawcheck changes. `--again` plants them anyway, for a release. Files that cannot matter, such as documents, go on the list `CANNOT_MATTER` in `planted-faults.mjs`.
+- `node test/planted.mjs` remembers that all faults were caught. It plants none until a file that matters, the command, or the version of Node.js or Lawcheck changes. `--again` plants them anyway, for a release. Files that cannot matter, such as documents, go on the list `CANNOT_MATTER` in `planted-faults.mjs`.
 - `node test/planted.mjs --since <commit>` plants only the faults that your change touches.
 - `node test/proved.mjs -- <command>` remembers in the same way for a program of your own that plants faults. It is one file, and needs only Node.js and git.
 - An order for somebody who has not seen your tests, to plant ten faults in the places that authors miss. `node test/planted.mjs --from <file>` plants their list.
 - What to do with a red test: when the test follows the request, when the code is wrong, and what the agent asks you before it touches the test.
 - `node test/watch.mjs <command>` prints which programs a test command starts and how often, for any project on Node.js. With `--most <n>` it fails when there are more.
 - What failed the last time runs first. The rest waits until it is green, or runs with `--on`.
-- Each run ends with one line that starts with `REPORT`. The one of the tests says what was real.
+- Each run ends with one line that starts with `REPORT`. The one of the tests says what was real. The agent copies it into the pull request, the card or the commit message, and gives you its numbers in a plain sentence.
 - A rule for the application: what was settled before a wait is checked again after it.
 - The example's contract for storage has new cases, among them a damaged file and a write that stops halfway.
 

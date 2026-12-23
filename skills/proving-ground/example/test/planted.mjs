@@ -42,7 +42,7 @@ const APPLICATION = named.map((fault) => ({ by: '', ...fault }));
 /** With `--since` or `--from` the answer rests on more than these files. */
 const proof = since === undefined && !from ? proofOf(['planted.mjs', ...asked], { folder: root, without: mine.CANNOT_MATTER }) : undefined;
 if (proof?.when && !again) {
-  console.log(`REPORT planted faults: none planted now, because no file has changed since ${proof.when}, when it was ${proof.report}`);
+  console.log(`REPORT planted faults: none planted now, because every file that matters is as it was on ${proof.when}, when it was ${proof.report}`);
   process.exit(0);
 }
 

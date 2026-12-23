@@ -97,4 +97,4 @@ Never weaken, skip or take away any other test without asking the person about t
 
 ## Report
 
-Copy the `REPORT` line of each run as printed. In a message to a person it goes last, after what changed for them. The one of the tests says what was real; without it, write nothing about that. Then the numbers before and after, who wrote the faults, the gaps, and what you did not check.
+Copy each run's `REPORT` line into the pull request or the card, or else the commit message. A person gets the numbers in plain sentences, after what changed for them: before and after, who wrote the faults, the gaps, what you did not check. Say that something was real only when that line says so.

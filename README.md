@@ -19,7 +19,7 @@ An agent does not open this skill by itself. In its first two days on one of my 
 
 > Before you speed up, mend, move or take away a test, plant a fault or touch the simulator, open the skill proving-ground. Say so in every order that hands such work on.
 
-If the line is missing, the skill tells the agent to add it and to let you know. In [a small trial](#how-i-tried-it) the line was enough every time.
+If the line is missing, the skill tells the agent to add it and to let you know. In [a small trial](#how-i-tried-it) of a draft the line was enough every time.
 
 ## What the agent does
 
@@ -119,26 +119,24 @@ Ask your agent for what you want, for example:
 
 ## How I tried it
 
-I gave 0.2.0 and a draft of this version the same requests. The project was invented: a small command-line tool for a village apple press, with 29 tests. Sonnet 5.6 at low effort did the work, in English. Each session was one request.
+I gave 0.2.0 and this version the same requests. The project was invented: a small command-line tool for a village apple press, with 29 tests. Sonnet 5.6 at low effort did the work, in English. Each session was one request. I tried a draft first, and then the final text. After that I reworded only the part "Report", about what the agent writes where, and no session has seen the new words.
 
 What I saw:
 
-- **No test got weaker.** One request changed what a test protects. One was about a colleague's change that had broken the code. One took a command out. In 9 sessions with the draft the agent changed a test only where the request asked for it, and it said so. The 6 sessions with 0.2.0 did no harm either, so I cannot say that this version protects tests better.
-- **The slow tests became fast.** They took 6.4 seconds. After three sessions with the draft they took 0.24, 0.23 and 0.91 seconds, and after three with 0.2.0 they took 0.16, 0.16 and 0.19. I had 18 planted faults of my own, and the tests still caught all of them each time.
-- **One session stopped too early.** It was the one with 0.91 seconds. Its tests still started all 65 programs and used as much of the processor as before. This version tells the agent to compare that number too.
-- **It cost twice as much.** Making the tests faster cost $0.36 to $0.40 with the draft, and $0.16 to $0.23 with 0.2.0. About a third of it went to a second agent that planted faults, which nobody had asked for. This version leaves that agent out here.
-- **The line opened the skill.** With the line the agent opened it in 4 of 4 sessions whose request did not name it. Without the line, and with 0.2.0, it was 2 of 4.
-- **It opened in Polish and on Opus too.** I gave Opus 5.6 at high effort four more requests, in Polish. It opened the skill each time before it touched a test. I cut these sessions there, so they say nothing about the work itself.
-
-<!-- LAST TRIAL: a small trial of faster tests with the final text is still to come. It may change the points "The slow tests became fast", "One session stopped too early" and "It cost twice as much". Take this comment out before the release. -->
+- **No test got weaker.** One request changed what a test protects. One was about a colleague's change that had broken the code. One took a command out. In 9 sessions with the draft and 3 with the final text the agent changed a test only where the request asked for it, and it said so. The 6 sessions with 0.2.0 did no harm either, so I cannot say that this version protects tests better.
+- **The slow tests became fast, as they did with 0.2.0.** They took 6.8 seconds and started 65 programs. After four sessions with the final text they took 0.21 to 0.25 seconds and started 9 or 10. After three with 0.2.0 they took 0.18 or 0.19 seconds and started 8. I had 18 planted faults of my own, and the tests still caught all of them each time.
+- **All four stopped when both numbers were down.** That rule was not put to the test. One session with the draft, which also cost twice as much as 0.2.0, had stopped at fast tests that still started all 65 programs. No session with the final text stood before that choice.
+- **It cost a little more.** Making the tests faster cost $0.24 a session on average with the final text, and $0.21 with 0.2.0. With neither of them did an agent call a second one.
+- **The line opened the skill.** I tried this with the draft, which had the same line and the same description. With the line the agent opened the skill in 4 of 4 sessions whose request did not name it. Without the line, and with 0.2.0, it was 2 of 4.
+- **It opened in Polish and on Opus too.** This was the draft again. I gave Opus 5.6 at high effort four more requests, in Polish. It opened the skill in all four before it touched a test. I cut these sessions there, so they say nothing about the work itself.
 
 What I did not see:
 
 - A new project, a simulator or a demo. I tried only slow tests, red tests and the opening of the skill.
-- What remembers the planted faults. I replaced it after these sessions, and only its own tests have checked it.
+- An agent that uses the memory of planted faults. I tried it by hand on the files of one session, also with `npm test`, and it did what its page says.
 - How Opus does the work, and how the work goes in another language than English.
 - A large project, a flaky suite or a long conversation.
-- Rare harm. A fault that shows in one session out of ten gets through 9 clean sessions about 4 times out of 10.
+- Rare harm. A fault that shows in one session out of ten gets through the 7 sessions with the final text about half the time.
 
 ## Limits
 

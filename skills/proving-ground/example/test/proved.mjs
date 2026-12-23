@@ -53,7 +53,7 @@ if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[
   const top = said('.', 'git', 'rev-parse', '--show-toplevel')?.trim() ?? process.cwd();
   // Where it runs is a part of the command.
   const proof = proofOf([realpathSync('.').slice(realpathSync(top).length), ...command], { folder: top, without: own.filter((one, index) => own[index - 1] === '--without') });
-  if (proof.when && !own.includes('--again')) console.log(`REPORT proved on ${proof.when} over the same files, so nothing has run now: ${command.join(' ')}`);
+  if (proof.when && !own.includes('--again')) console.log(`REPORT proved on ${proof.when}, and every file that matters is as it was then, so nothing has run now: ${command.join(' ')}`);
   else {
     const { status, error } = spawnSync(command[0], command.slice(1), { stdio: 'inherit', shell: process.platform === 'win32' });
     if (error) throw error;
