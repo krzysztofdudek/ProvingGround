@@ -9,7 +9,9 @@
 //   … --law                                   only those of the law, where test/run.mjs does not run the tests
 //   … --tests '<command>'                     only those of the application, against another way to run the tests: a faster
 //                                             suite must catch what the slow one caught. {files} in the command becomes the
-//                                             files a fault names. Any red counts here, so the suite has to be steady first
+//                                             files a fault names. Any red counts here, so the suite has to be steady first.
+//                                             A caught fault is kept when the command is one Node program, `node …`: a shell or
+//                                             another language does not say what it read
 //   … --jobs <n>                              in so many copies at once; half the cores when nothing is said
 //   … --kept <file>                           where the caught ones are kept; else in the git folder that all working copies share
 // It ends with 0 when every fault was caught, with 3 when it found a gap, and with 1 when it could not judge.
@@ -20,7 +22,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { hash, lawRestsOn, printOf, stateIn, testsRestOn } from './kept.mjs';
 import { filesOf, holding, lostIn } from './places.mjs';
-import { linesOf } from './watch.mjs';
+import { linesOf, watchedBy } from './watch.mjs';
 
 /** A fault can make the code run for ever. It is cut after this many times the untouched run, and that counts as caught. */
 const CUT_AFTER = 5;
@@ -33,6 +35,8 @@ const given = process.argv.slice(2);
 const valueOf = (name) => { const at = given.indexOf(name); return at < 0 ? undefined : given.splice(at, 2)[1]; };
 const [other, since, from, keptIn] = ['--tests', '--since', '--from', '--kept'].map(valueOf);
 const jobs = Number(valueOf('--jobs')) || Math.max(1, Math.floor(availableParallelism() / 2));
+/** One Node program and no shell around it, so that everything it starts and reads is written down. */
+const seen = /^node [\w\s./:=,{}@-]+$/.test(other ?? '');
 const [lawOnly, again] = [given.includes('--law'), given.includes('--again')];
 const where = given.find((one) => !one.startsWith('--')) ?? '';
 const { APPLICATION = [], LAW = [] } = await import(from ? pathToFileURL(resolve(from)) : './planted-faults.mjs');
@@ -46,11 +50,11 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exi
 
 const logOf = (folder) => join(folder, '..', 'log');
 const scratchOf = (folder) => join(folder, '..', 'tmp');
-function run(command, args, cwd, { shell = false, limit } = {}) {
+function run(command, args, cwd, { shell = false, limit, env } = {}) {
   const TMPDIR = scratchOf(cwd);
   rmSync(logOf(cwd), { force: true });
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { cwd, shell, detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, LAWCHECK_BASE: '', PLANTED: logOf(cwd), TMPDIR, TMP: TMPDIR, TEMP: TMPDIR } });
+    const child = spawn(command, args, { cwd, shell, detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, LAWCHECK_BASE: '', PLANTED: logOf(cwd), TMPDIR, TMP: TMPDIR, TEMP: TMPDIR, ...env } });
     running.add(child);
     let [out, bad, cut] = ['', '', false];
     const timer = limit && setTimeout(() => { cut = true; end(child); }, limit);
@@ -104,7 +108,7 @@ function plant(folder, { at, add, swap, drop, files = {}, rename, within }) {
 }
 
 /** The machine and the programs an answer was given with. The list of kept answers can be shared by several machines. */
-const WITH = `${process.platform} ${process.version} lawcheck ${asked('lawcheck', '--version')?.trim()}`;
+const WITH = `${process.platform} ${process.version} lawcheck ${asked('lawcheck', '--version')?.trim()} ${other ?? ''}`;
 const KEPT = keptIn ? resolve(keptIn) : join(asked('git', 'rev-parse', '--path-format=absolute', '--git-common-dir')?.trim() ?? tmpdir(), 'planted-caught.jsonl');
 const keptLines = existsSync(KEPT) ? linesOf(readFileSync(KEPT, 'utf8')) : [];
 if (keptLines.length > KEPT_MOST) writeFileSync(KEPT, keptLines.slice(-KEPT_MOST / 2).map((line) => `${JSON.stringify(line)}\n`).join(''));
@@ -112,7 +116,7 @@ const kept = Map.groupBy(keptLines, ({ fault }) => fault);
 const stateOfRoot = stateIn(root);
 /** What a fault rests on where that needs no run to know. */
 const knownRest = (fault) => LAW.includes(fault) ? lawRestsOn(fault, FILES, (path) => readFileSync(join(root, path), 'utf8')) : testsRestOn(fault, undefined, { files: FILES });
-const isKept = (fault) => !again && !other && (kept.get(hash(JSON.stringify(fault))) ?? []).some(({ files, print }) => print === printOf(fault, files ?? knownRest(fault) ?? [], stateOfRoot, WITH));
+const isKept = (fault) => !again && (!other || seen) && (kept.get(hash(JSON.stringify(fault))) ?? []).some(({ files, print }) => print === printOf(fault, files ?? knownRest(fault) ?? [], stateOfRoot, WITH));
 function keep(fault, folder, stateOf) {
   const known = knownRest(fault);
   const rest = known ?? testsRestOn(fault, existsSync(logOf(folder)) ? linesOf(readFileSync(logOf(folder), 'utf8')) : undefined, { folder, root, scratch: scratchOf(folder), files: FILES });
@@ -133,10 +137,11 @@ async function lawOf(folder, fault, limit) {
   return { caught: added.some(({ name, file }) => (name === by || by === '') && file === seen), quiet: code === 0 && (!fault || added.length === 0), said: found.map(({ says }) => says).join('\n') };
 }
 
-/** Caught by the net that was meant to: the part of the output that opens with FAILED or FAULT names it. */
-async function testsOf(folder, fault, limit) {
-  const { by, tests = [] } = fault ?? { tests: other ? [...new Set(APPLICATION.flatMap((one) => one.tests ?? []))] : [] };
-  const { code, out, bad, cut } = other ? await run(other.replace('{files}', tests.join(' ')), [], folder, { shell: true, limit }) : await run(process.execPath, ['test/run.mjs', '--all', ...tests], folder, { limit });
+/** Without a fault it asks the tests that the `waiting` ones name. Caught by the net that was meant to: the part of the output that opens with FAILED or FAULT names it. */
+async function testsOf(folder, fault, limit, waiting) {
+  const { by, tests = [] } = fault ?? { tests: waiting.every((one) => one.tests?.length) ? [...new Set(waiting.flatMap((one) => one.tests))] : [] };
+  const command = other?.replace('{files}', tests.join(' '));
+  const { code, out, bad, cut } = seen ? await run(process.execPath, command.split(/\s+/).slice(1), folder, { limit, env: watchedBy(logOf(folder)) }) : other ? await run(command, [], folder, { shell: true, limit }) : await run(process.execPath, ['test/run.mjs', '--all', ...tests], folder, { limit });
   const named = Boolean(other) || out.split(/^(?=\S)/m).some((part) => /^(FAILED|FAULT) /.test(part) && part.includes(by));
   return { caught: cut || (code !== 0 && named), quiet: code === 0, cut, said: `asked: ${tests.join(', ') || 'every test'}\n${out}${bad}` };
 }
@@ -150,7 +155,7 @@ async function trial(title, all, judge) {
   if (!faults.length) return;
   const [first, ...rest] = await Promise.all(Array.from({ length: Math.min(faults.length, jobs) }, copy));
   const started = performance.now();
-  const calm = await judge(first);
+  const calm = await judge(first, undefined, undefined, faults);
   const limit = Math.max(CUT_LEAST_MS, CUT_AFTER * (performance.now() - started));
   if (!calm.quiet) { total.unjudged += faults.length; console.log(`${title}: red on the project as it is, so no planted fault can prove anything\n${calm.said}`); return; }
   const waiting = [...faults];
@@ -166,7 +171,7 @@ async function trial(title, all, judge) {
       const right = fault.by === undefined ? quiet : caught;
       total[right ? 'caught' : 'gaps'] += 1;
       // What was only cut may have been slow, so nobody can say that it is caught again.
-      if (right && !cut && !other) keep(fault, folder, stateOf);
+      if (right && !cut && (!other || seen)) keep(fault, folder, stateOf);
       console.log(`  ${right ? cut ? 'cut   ' : 'caught' : 'GAP   '} ${fault.what}${fault.by && !other ? `  (${fault.by})` : ''}${cut ? `  still running after ${Math.round(limit / 1000)} s` : ''}`);
       if (!right) console.log(said.split('\n').filter(Boolean).slice(0, 12).join('\n').replace(/^/gm, '         '));
     }

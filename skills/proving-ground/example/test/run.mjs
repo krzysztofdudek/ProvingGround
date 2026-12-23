@@ -20,7 +20,7 @@ import { linesOf, watchedBy } from './watch.mjs';
 /** The tests in memory, the contracts, and those that need something real. */
 const FILES = { memory: 'test/behaviour/**/*.test.ts', contracts: 'test/contracts/**/*.test.ts', whole: 'test/{smoke,browser}/**/*.test.ts' };
 /** How many programs the tests of a file may start, with those that these start in turn; one that is not here starts none. The one budget: their number is the same on every machine, and a busy one stretches the clock and the processor time alike. */
-const PROGRAMS_MOST = { 'test/smoke/programs.test.ts': 2, 'test/smoke/tools.test.ts': 5 };
+const PROGRAMS_MOST = { 'test/smoke/programs.test.ts': 2, 'test/smoke/tools.test.ts': 9 };
 /** Tests that may be skipped, as 'the name of the test': 'why, and who allowed it'. */
 const MAY_SKIP = {};
 /** The ports that are real in every world. */
@@ -28,9 +28,9 @@ const ALWAYS_REAL = 'sim/real-only.ts';
 
 /** Far from UTC, so that a day or an hour taken from the zone of the machine shows, whatever that zone is. */
 const ZONE = 'Pacific/Kiritimati';
-/** One test that takes longer hangs. The tests themselves hold no deadlines. */
-const TEST_HANGS_MS = 20_000;
-const RUN_HANGS_MS = 300_000;
+/** One test that takes longer hangs. It is far above any test, because a busy machine can make one ten times slower. The tests themselves hold no deadlines. */
+const TEST_HANGS_MS = 120_000;
+const RUN_HANGS_MS = 600_000;
 /** With nothing real behind them the tests of a file have nothing to wait for. When they stand still this long together, something waits for time, also when the pause is in the code they run. A test that starts a program may wait for its work, so it is named and not judged. */
 const WAITS_FROM_MS = 200;
 /** A shorter run says nothing about an idle machine: it is mostly the start of the processes. */

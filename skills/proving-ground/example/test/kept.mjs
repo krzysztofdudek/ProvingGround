@@ -3,8 +3,11 @@
 // all that. What nobody can tell is not kept, and then the fault runs.
 import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
-import { isAbsolute, join, posix, relative, sep } from 'node:path';
+import { basename, isAbsolute, join, posix, relative, sep } from 'node:path';
 import { filesOf } from './places.mjs';
+
+/** Nobody sees what a program that is not Node reads, so a fault whose tests start one runs each time. Not for these, as 'git': 'only in repositories that the test makes'. */
+const READS_NOTHING = {};
 
 export const hash = (text) => createHash('sha256').update(text).digest('hex').slice(0, 16);
 
@@ -31,7 +34,7 @@ export function testsRestOn({ at = '', tests = [] }, lines, { folder, root, scra
   if (!tests.length || isTool(at)) return everything;
   if (!lines) return undefined;
   const watched = new Set(lines.flatMap((line) => line.watched ?? []));
-  if (lines.some((line) => 'started' in line && !watched.has(line.pid))) return undefined;
+  if (lines.some((line) => 'started' in line && !watched.has(line.pid) && !READS_NOTHING[basename(line.started.split(' ')[0])]?.trim())) return undefined;
   const within = (place, path) => { const below = relative(place, path); return below === '..' || below.startsWith(`..${sep}`) || isAbsolute(below) ? undefined : below; };
   const read = [];
   for (const path of lines.flatMap((line) => line.read ?? [])) {

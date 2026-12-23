@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { appendFile, copyFile, mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { appendFile, copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test, { type TestContext } from 'node:test';
@@ -44,6 +44,24 @@ export const APPLICATION = [
   await appendFile(join(place, 'src/most.ts'), '\n');
   await appendFile(join(place, 'src/words.txt'), '\n');
   assert.deepEqual(await planted(), { code: 3, planted: again });
+});
+
+test('a caught fault is kept for another command too, when no shell hides what it starts', async (t) => {
+  const { place, run } = await project(t, {
+    'src/most.ts': 'export const most = 3;\n',
+    'src/price.ts': "import { most } from './most.ts';\nexport const priceOf = (days: number) => Math.min(days, most);\n",
+    'test/price.test.ts': testOf('a price has a limit', "import { execFileSync } from 'node:child_process';\nimport { priceOf } from '../src/price.ts';", "execFileSync('git', ['--version']); assert.equal(priceOf(9), 3);"),
+    'test/planted-faults.mjs': `export const APPLICATION = [{ what: 'no limit', at: 'src/price.ts', swap: ['Math.min(days, most)', 'days'], tests: ['test/price.test.ts'], by: '' }];\n`,
+  });
+  const kept = join(place, 'test/kept.mjs');
+  await writeFile(kept, (await readFile(kept, 'utf8')).replace('READS_NOTHING = {}', "READS_NOTHING = { git: 'asked for its version alone' }"));
+  const planted = async (command: string) => / caught, (\d planted now)/.exec((await run('planted.mjs', '--tests', command)).said)?.[1];
+  const [plain, behindAShell] = ['node --test {files}', 'true && node --test {files}'];
+  assert.equal(await planted(plain), '1 planted now');
+  assert.equal(await planted(plain), '0 planted now');
+  assert.equal(await planted(behindAShell), '1 planted now');
+  await appendFile(join(place, 'src/most.ts'), '\n');
+  assert.equal(await planted(plain), '1 planted now');
 });
 
 test('what failed the last time runs first, and the rest once it is green', async (t) => {

@@ -13,14 +13,32 @@ I often tell an agent to make the tests five or ten times faster. It usually man
 
 With this skill the agent builds the project so that these are hard to write, and a check stops the usual ones.
 
-## What the agent sets up
+## Set this up first
+
+An agent does not open this skill by itself. In my first days with it, agents opened it 15 times, and each time an order had told them to. So put this into the file your agents read, `AGENTS.md` or `CLAUDE.md`:
+
+> Before you speed up, mend, move or take away a test, plant a fault or touch the simulator, open the skill proving-ground. Say so in every order that hands such work on.
+
+If the line is missing, the skill tells the agent to add it and to let you know. I have not measured yet how often the line alone is enough.
+
+## What the agent does
+
+**With a slow suite** it measures first. Then it times one typical test with the finished program, with the same code called inside the test, and with one real thing less at a time. It stops when the seconds are gone. In Lawcheck 33 tests went from 18 seconds of processor time to 5 this way, and nobody edited a test.
+
+**With a red test** it asks itself whether your request changed what the test protects. If it did, the test follows, as strict as before. If not, the code is wrong. Before it weakens, skips or removes a test it asks you, and it asks about the product: "Two people can now borrow the same drill. Should they?"
+
+**With planted faults** it proves that the tests work. It breaks a copy of the project on purpose, one fault at a time, and looks who notices. I learned two things about them:
+
+- **They are expensive.** On one day they took a fifth of the processor time of all my projects. So a fault that was caught is planted again only when something it rests on has changed.
+- **An agent catches its own faults too easily.** In one project the law caught all 81 faults that its author had thought of, and none of the 10 from a stranger. The skill has the order to give to a second agent that has not seen the tests.
+
+**In a new project** it sets up three things, and asks you where to stop:
 
 - **An application that runs with nothing real behind it.** The disk, the network, the clock and other people's services sit behind ports. Each port has a real side and a simulated side, and one set of tests runs on both.
-- **A law** for [Lawcheck](https://github.com/krzysztofdudek/Lawcheck). It stops a sleep in a test, a hidden clock, a port without its simulated side, and a simulator that would ship with the product. It knows the usual ways to write these, and it can be fooled.
-- **A simulator with worlds.** A world has invented people, a history and a first day. The tests run in it with no delays. You click through the same world as a demo. Agents explore it as invented people and look for what breaks.
-- **Planted faults.** The agent breaks the project on purpose, one fault at a time, and checks that something notices.
+- **A law** for [Lawcheck](https://github.com/krzysztofdudek/Lawcheck). It stops a sleep in a test, a hidden clock and a port without its simulated side. It knows the usual ways to write these, and it can be fooled.
+- **A simulator with worlds.** A world has invented people, a history and a first day. The tests run in it with no delays. You can click through the same world as a demo, and agents can explore it and look for what breaks.
 
-The skill also says where to stop. A small tool needs the seven rules for tests and little more. In a project that exists already the agent measures first, changes one area, and leaves alone what works.
+A small tool needs only the rules for its tests and a few planted faults.
 
 ## What a test looks like
 
@@ -47,6 +65,7 @@ git clone https://github.com/krzysztofdudek/ProvingGround
 cd ProvingGround/skills/proving-ground/example
 node test/run.mjs          # the tests
 node test/planted.mjs      # plants fault after fault, and says who caught each one
+node test/planted.mjs      # again: nothing has changed, so it plants none
 node sim/main.ts demo      # the demo; it prints the address to open
 ```
 
@@ -93,15 +112,16 @@ I installed it in Claude Code, Copilot and Codex, and a session in each one foun
 
 Ask your agent for what you want, for example:
 
-- "Make these tests faster."
-- "Hold this project against Proving Ground. What would you do first, and why?"
+- "Make these tests faster. Use proving-ground."
+- "Plant faults in this project. What do its tests miss?"
 - "Set up a simulator for this project, so I can click through a demo."
 - "Start this project so that we can test it in invented worlds."
 
 ## Limits
 
-- The skill is new. The method comes from my own projects. This version adds what two or more existing projects were missing.
+- The skill is new, and the method comes from my own projects. I have not tried this version against the last one yet.
 - The example is in TypeScript. In another language the agent has to rewrite the rules that read code.
+- A caught fault is remembered only when its tests run in Node.js. When they start something else, such as a browser, the fault is planted every time.
 - It is no library. Each project writes its own simulator.
 - The part about exploring agents is a method in text. The example has no driver for them.
 
