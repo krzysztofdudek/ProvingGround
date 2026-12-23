@@ -15,7 +15,7 @@ With this skill the agent builds the project so that these are hard to write, an
 
 ## Set this up first
 
-An agent does not open this skill by itself. In my first days with it, agents opened it 15 times, and each time an order had told them to. So put this into the file your agents read, `AGENTS.md` or `CLAUDE.md`:
+An agent does not open this skill by itself. In its first two days on one of my computers, agents opened it 15 times, and each time an order had told them to. So put this into the file your agents read, `AGENTS.md` or `CLAUDE.md`:
 
 > Before you speed up, mend, move or take away a test, plant a fault or touch the simulator, open the skill proving-ground. Say so in every order that hands such work on.
 
@@ -30,7 +30,7 @@ If the line is missing, the skill tells the agent to add it and to let you know.
 **With planted faults** it proves that the tests work. It breaks a copy of the project on purpose, one fault at a time, and looks who notices. I learned two things about them:
 
 - **They are expensive.** On one day they took a fifth of the processor time of all my projects. So a fault that was caught is planted again only when something it rests on has changed.
-- **An agent catches its own faults too easily.** In one project the law caught all 81 faults that its author had thought of, and none of the 10 from a stranger. The skill has the order to give to a second agent that has not seen the tests.
+- **An agent catches its own faults too easily.** In one project the law caught all 81 faults that its author had thought of, and none of the 10 from a stranger, who looked in other places. The skill has the order to give to a second agent that has not seen the tests.
 
 **In a new project** it sets up three things, and asks you where to stop:
 
@@ -121,7 +121,7 @@ Ask your agent for what you want, for example:
 
 - The skill is new, and the method comes from my own projects. I have not tried this version against the last one yet.
 - The example is in TypeScript. In another language the agent has to rewrite the rules that read code.
-- A caught fault is remembered only when its tests run in Node.js. When they start something else, such as a browser, the fault is planted every time.
+- A caught fault is remembered only when one `node` command runs the tests and everything they start is Node.js. With Vitest, `npm test` or a browser the fault is planted every time.
 - It is no library. Each project writes its own simulator.
 - The part about exploring agents is a method in text. The example has no driver for them.
 

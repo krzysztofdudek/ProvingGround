@@ -42,17 +42,23 @@ A test that fits an upper row does not go into a lower one.
 - What failed last runs first, and the rest only once it is green. `--on` runs everything all the same.
 - A skipped test fails the run until `MAY_SKIP` in `run.mjs` names it, with the reason and who allowed it.
 - `PROGRAMS_MOST` says how many programs each test file may start. A file that is not in it starts none.
-- Each planted fault of the application names the test files that should see it, and only they run. A fault without them wakes with every change.
+- Each planted fault of the application names the test files that should see it, and only they run. Its `by` is a part of the name of the test that must go red. A fault without test files wakes with every change.
 
 ## What a planted fault rests on
 
-`planted.mjs` runs each fault with every Node program watched, down to the ones that the tests start, and keeps the list of the files they read. Three kinds of runs are never kept, so these faults run each time:
+`planted.mjs` watches every Node program of a run, down to the ones that the tests start. A caught fault is kept with a fingerprint of the files they read, of the environment, and of the versions of Node and Lawcheck. Where one thing is not certain, nothing is kept: the fault runs again the next time, and the last lines say why. That happens to a run that
 
-- one that started a program nobody can see into, such as a browser or git. Name the harmless ones in `READS_NOTHING` in `kept.mjs`, each with its reason;
-- one that was cut, because it did not end;
-- one through `--tests` with a command that does not begin with `node`.
+- started a program nobody can see into, such as a browser or git. Name the harmless ones in `READS_NOTHING` in `planted-faults.mjs`, each with its reason;
+- read a file outside the project, or asked a service that it did not start itself;
+- used a part of Node that the watch does not know, such as `node:sqlite`;
+- was cut, because it did not end;
+- went through `--tests`, unless the command is one `node` program without quotes or a star.
 
-The answers lie in the project's git folder, which all its working copies share. `--again` asks everything anew, because a watch can miss something too: the network, a setting of the machine.
+**The tests get `PATH`, `HOME` and what `ENVIRONMENT` in the same file names,** and no other value of the environment. When they are red before any fault is planted, look there first.
+
+The answers lie in the project's git folder, which all its working copies share. `--again` asks everything anew. Use it when something changed that the fingerprint does not hold: a harmless program, a setting of the machine, the date.
+
+**A script of your own** that keeps answers has to prove itself: a change in a shared helper wakes every fault that rests on it.
 
 ## With a language model
 

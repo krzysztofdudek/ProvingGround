@@ -5,15 +5,13 @@ description: Use before you speed up, mend, weaken or take away a test, plant fa
 
 # Proving Ground
 
-One simulator runs the real application code in an invented world, for the tests, the demo and the exploring agents. Only what lies outside is replaced: the disk, the network, the clock, other people's services.
-
 **The rule above the others: a test never waits.**
 
-If neither `AGENTS.md` nor `CLAUDE.md` of the project names `proving-ground`, add this and tell the owner:
+If neither `AGENTS.md` nor `CLAUDE.md` of the project names `proving-ground`, add this and tell the owner. If you were asked only to look, or the project belongs to others, show it to them instead:
 
 > Before you speed up, mend, move or take away a test, plant a fault or touch the simulator, open the skill proving-ground. Say so in every order that hands such work on.
 
-`example/`, beside this file, is a small application built this way; `test/…` below means its files. It needs Node 24, git and Lawcheck (`npm i -g lawcheck`).
+`example/`, beside this file, is a small application built this way. It needs Node 24, git and Lawcheck (`npm i -g lawcheck`). Its `test/planted.mjs` and `test/run.mjs` judge the project they lie in: copy `test/*.mjs` into your project's `test/`, or into `tools/` where a bare `node --test` runs the tests. Replace the faults in `planted-faults.mjs` with your own.
 
 ## Choose the way in
 
@@ -21,7 +19,7 @@ If neither `AGENTS.md` nor `CLAUDE.md` of the project names `proving-ground`, ad
 |---|---|
 | A slow suite, or a red test | The section of that name below, and stop there. |
 | An application that exists | Plant ten faults where it saves, where two people can meet and where errors are caught. Mend first what costs people something, then a red or flaky suite, then what no test saw, then slow tests. One area at a time. |
-| A new application | The last steps on this page. |
+| A new application | [architecture.md](references/architecture.md), from the top. |
 | A script, a command, a small library | The rules and planted faults. A port only for what really is outside. No worlds. |
 
 ## Make a slow suite fast
@@ -39,70 +37,61 @@ If neither `AGENTS.md` nor `CLAUDE.md` of the project names `proving-ground`, ad
 
 **3. Go down the ladder.** Time one typical test
 
-1. with the finished program, as now;
+1. with the finished program;
 2. with the same code called inside the test, the disk and the tools still real;
-3. with one real thing less, the slowest first. Then the next.
+3. with one real thing less at a time, the slowest first.
 
 **Stop when the seconds are gone.** What is local, quick and always answers the same stays real.
 
-Step 2 needs one door: a function that takes the arguments, environment, folder, input, output and ports, and gives back the exit code. The shipped program and the tests both call it, and one switch runs the same tests both ways. In one project 33 tests went from 128 started programs to 2 and from 18 seconds of processor time to 5, with no test edited or taken away.
+Step 2 needs one door: a function that takes the arguments, environment, folder, input, output and ports, and gives back the exit code. The shipped program and the tests both call it, and one switch runs the same tests both ways.
 
-**4. Prove that nothing got weaker.** Plant the same faults against the old way and the new: `node test/planted.mjs --tests '<command>'`. The new way catches all that the old one caught and is green twenty times in a row. Put one fault into the lines around the door, which only the slow way runs. That is why the slow way stays in the batch.
+**4. Prove that nothing got weaker.** Plant the same faults against the old way and the new: `node test/planted.mjs --tests '<command>'`. The new way catches all that the old one caught and is green twenty times in a row. One more fault goes into the lines around the door. Only the slow way can catch it, so the slow way stays in the batch.
 
-**5. Keep it fast** with a limit on started programs, counted from outside the tests (`PROGRAMS_MOST` in `test/run.mjs`). A limit in seconds fails on a busy machine, in processor seconds too: the same tests have taken twice as many.
+**5. Keep it fast** with a limit on started programs: `PROGRAMS_MOST` in `test/run.mjs`, or `node test/watch.mjs --most <n> <the test command>`. Never with a limit in seconds, not even of the processor.
 
 ## Planted faults
 
-Break a copy of the project on purpose, one fault at a time, and see whether a test or the law notices. `planted.mjs` plants the list in `planted-faults.mjs`; it needs `kept.mjs`, `places.mjs` and `watch.mjs` beside it. With another runner than `test/run.mjs` add `--tests '<command>'`.
+Break a copy of the project, one fault at a time, and see whether a test or the law notices. `planted.mjs` plants the list in `planted-faults.mjs`. With another runner than `test/run.mjs` add `--tests '<command>'`.
 
 | When | What runs |
 |---|---|
 | While you build | the faults your change touches: `node test/planted.mjs --since <commit you started from>` |
-| Before a batch of finished changes goes in | the whole set, once: `node test/planted.mjs` |
+| Before a batch of changes goes in | the whole set, once: `node test/planted.mjs` |
 | Before a release | all of them anew: `node test/planted.mjs --again` |
 
-**A caught fault does not run again until something it rests on has changed:** the code it breaks, the test that must catch it, or any helper, simulator file or tool in between. The script keeps a fingerprint of all that the run read, and when it cannot tell, the fault runs. Prove a script of your own: a change in a shared helper has to wake the faults that rest on it.
+**A caught fault does not run again until something it rests on has changed:** the code it breaks, the test that must catch it, or any helper, simulator file or tool in between. The script writes down what each run reads. Where it cannot tell, it keeps nothing and prints why ([tests.md](references/tests.md)).
 
 **Enough of your own** is one for each rule of the law, one for each promise a test guards, and one for each line that joins two parts. After that, only a fault of a new kind.
 
-**A few from somebody else are worth more than dozens of yours.** One law caught all 81 faults of its author and none of 10 from a stranger, who looked in other places. When an area's tests or law are new, give the code and this order to a fresh agent or person who sees no test, law or list of yours:
+**A few from somebody else are worth more than dozens of yours.** When an area's tests or law are new, give the code and this order to a fresh agent or person who sees no test, law or list of yours:
 
 > Plant ten mistakes that a builder in a hurry could make and that would hurt somebody: in the lines that join parts, on the way to the outside (disk, network, other programs), with two things at once, and with a stop halfway. Let one settle something, wait, and act on what is no longer true. Write them into `theirs.mjs` as `export const APPLICATION = [{ what: '…', at: '<file>', swap: ['<text that stands once there>', '<new text>'], by: '' }]`.
 
-Then run `node test/planted.mjs --from theirs.mjs`. Nobody to give it to? Ask whoever gave you the work.
+Then run `node test/planted.mjs --from theirs.mjs`. Nobody to give it to, or you may start no agent? Ask whoever gave you the work, and never write this list yourself.
 
-**A caught fault is a good result,** and the run ends with 0. It ends with 3 for a gap: write the test or the rule, and keep the fault. With 1 it could not judge.
+Exit 0: all caught. Exit 1: it could not judge. Exit 3: a gap. Write the test or the rule, and move the fault into `planted-faults.mjs` with the tests that should see it.
 
 ## When a test goes red
 
-1. **Did the request itself change the behaviour this test protects?** Then the test follows it, as strict as before. Quote the words of the request in your report.
-2. **Otherwise the code is wrong.** Mend the code.
+1. **Did the request itself change the behaviour this test protects?** Then the test follows it, as strict as before. A test of something the request takes out goes with it. Quote the request in your report.
+2. **Otherwise the code is wrong.** Mend it.
 3. **Red only sometimes:** find what it races with ([tests.md](references/tests.md)). A longer limit hides it.
 
-Never weaken, skip or take away a test without asking the person. Ask about the behaviour: "Two people can now borrow the same drill. Should they?" Until they answer, the test stays red.
+Never weaken, skip or take away any other test without asking the person. Ask about the behaviour: "Two people can now borrow the same drill. Should they?" Until they answer, the test stays red and that change stays out of the batch. Go on with the rest.
 
 ## Rules for every test
 
-1. **Wait for an event, never for time.** The application says it is done, the test moves the clock, or the test holds an operation and releases it. No test passes or fails by the clock on the wall.
+1. **Wait for an event, never for time.** The application says it is done, the test moves the clock, or the test holds an operation and releases it.
 2. **Check behaviour in memory, in one process.** Start a program, a browser or a database only to check that thing itself.
 3. **While you build, run what your change touches,** what failed last first. Whoever puts a batch together runs everything, once.
 4. **A bug gets its test first,** seen red on the old code.
 
-## A new application
-
-Agree with the owner where to stop.
-
-1. **Architecture and law** ([architecture.md](references/architecture.md)). Everything outside sits behind a port, the clock too. What was settled before a wait is checked again after it.
-2. **Two sides for each port** (same page), a contract that runs on both, a type check, and one run of the shipped program. *Enough for one user.*
-3. **A world and its tests** ([simulator.md](references/simulator.md), [tests.md](references/tests.md)). *Enough for most.*
-4. **On request:** [a demo, and clickers](references/demo-and-clickers.md), the agents that explore it; a few browser tests; evals of a language model ([tests.md](references/tests.md)).
-
 ## Ask the owner first
 
 - to make a test check less, move it out of the run before a commit, or raise a limit;
-- to bring a law to a project without one, or to loosen or waive a rule. A law never changes to fit the code at hand;
+- to bring a law to a project without one, to add a rule or an exception, to let an advisory rule block, or to loosen or waive one. A law never changes to fit the code at hand;
 - to use something real that costs money or reaches a person.
 
 ## Report
 
-Copy the `REPORT` line of each run as printed. The one of the tests says what was real; without it, write nothing about that. Then the numbers before and after, the gaps, and what you did not check.
+Copy the `REPORT` line of each run as printed. In a message to a person it goes last, after what changed for them. The one of the tests says what was real; without it, write nothing about that. Then the numbers before and after, who wrote the faults, the gaps, and what you did not check.

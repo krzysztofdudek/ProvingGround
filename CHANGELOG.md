@@ -8,19 +8,22 @@
 
 Your project keeps the files it copied from the example, and they go on working. To take the new ones:
 
-- Copy all of `test/*.mjs` but your own `planted-faults.mjs`, and `.lawcheck/rules/` but your own `lib/allowed.mjs` and `lib/project.mjs`. `test/watch.mjs`, `test/kept.mjs` and `.lawcheck/rules/lib/taken.mjs` are new.
-- Set the values at the top of `test/run.mjs` again. `PROGRAMS_MOST` is now a list: how many programs each test file may start, with those that these start in turn. `BUDGET_MS` is gone.
+- Copy all of `test/*.mjs` but your own `planted-faults.mjs`. `test/watch.mjs` and `test/kept.mjs` are new.
+- In `.lawcheck/rules/` take the new `lib/taken.mjs` and the changes in `lib/tree.mjs`, `port-has-two-sides.mjs`, `refusals-are-returned.mjs` and `tests-never-wait.mjs`. Where you changed one of these yourself, carry ours over by hand. A rule of your own that imports `takenFrom` takes it from `lib/taken.mjs` now.
+- `tests-never-wait` now finds a limit in time that a test sets for itself. Run `lawcheck check --full` when you are done.
+- Set the values at the top of `test/run.mjs` again. `PROGRAMS_MOST` is now a list: how many programs each test file may start, with those that these start in turn. `node test/run.mjs <file>` says the number of one file in its `REPORT` line. `BUDGET_MS` is gone.
 - Name each test you skip in `MAY_SKIP`, with the reason. Any other skipped test fails the run.
 - If a script or a pipeline of yours reads how `test/planted.mjs` ended: 0 means that every fault was caught, 3 that it found a gap, and 1 that it could not judge. Its lines now say `caught`, `GAP` and `LOST`.
-- If your tests start git or another program that is not Node.js, look at `READS_NOTHING` in `test/kept.mjs`. Until the program is on that list, faults caught by those tests are planted every time.
+- If your tests start git or another program that is not Node.js, export `READS_NOTHING` from your `planted-faults.mjs`, as the example does. Until the program is on that list, faults caught by those tests are planted every time.
+- While faults are planted, the tests get `PATH`, `HOME` and no other value of the environment. If yours need more, export their names from `planted-faults.mjs` as `ENVIRONMENT`.
 
 ### Added
 
-- A caught fault is planted again only when something it rests on has changed: the code it breaks, its test, or any other file that the run read. In the example the second run plants none of the 111 faults.
+- A caught fault is planted again only when something it rests on has changed: the code it breaks, its test, or any other file that the run read. Where the script cannot tell what a run rested on, it keeps nothing and prints why. In the example the second run plants none of the 126 faults.
 - `node test/planted.mjs --since <commit>` plants only the faults that your change touches. `--again` plants all of them anew, for a release.
 - An order for somebody who has not seen your tests, to plant ten faults in the places that authors miss. `node test/planted.mjs --from <file>` plants their list.
 - What to do with a red test: when the test follows the request, when the code is wrong, and what the agent asks you before it touches the test.
-- `node test/watch.mjs <command>` prints which programs a test command starts and how often, for any project on Node.js.
+- `node test/watch.mjs <command>` prints which programs a test command starts and how often, for any project on Node.js. With `--most <n>` it fails when there are more.
 - What failed the last time runs first. The rest waits until it is green, or runs with `--on`.
 - Each run ends with one line that starts with `REPORT`. The one of the tests says what was real.
 - A rule for the application: what was settled before a wait is checked again after it.
@@ -29,11 +32,11 @@ Your project keeps the files it copied from the example, and they go on working.
 ### Changed
 
 - How to make a slow suite fast now stands on the first page. Agents had not opened the page it was on.
-- The limit on processor time is gone, because a busy machine can double it. The number of started programs is the one limit left, and it is counted from outside. Code that moves from a program of its own into the test makes it smaller.
+- The limit on processor time is gone, because the same tests took twice as much on another, full computer. The number of started programs is the one limit left, and it is counted from outside. Code that moves from a program of its own into the test makes it smaller.
 - When the same tests can run on the finished program and inside the test, both ways stay.
-- The rule `tests-never-wait` also finds a limit in time that a test sets for itself.
+- A planted fault of the application without `by` is caught by whatever goes red. Before, it counted as a clean case, so the answer was the wrong way round.
 - The runner cuts a hanging test after two minutes. It was 20 seconds, and a busy machine reached that with good tests.
-- The pages an agent reads have 4,900 words together, down from 7,000.
+- The pages an agent reads have 5,000 words together, down from 7,000.
 
 ### Fixed
 
