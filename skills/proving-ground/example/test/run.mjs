@@ -16,11 +16,13 @@ import { fileURLToPath } from 'node:url';
 import { lostIn } from './places.mjs';
 import { linesOf, watchedBy } from './watch.mjs';
 
+if (process.env.NODE_TEST_CONTEXT) throw new Error('a test runner took this program for a test; keep it in a folder that the runner does not search, such as tools/');
+
 // Fit these to the project. Only the person who owns it raises the limit or lets a test be skipped.
 /** The tests in memory, the contracts, and those that need something real. */
 const FILES = { memory: 'test/behaviour/**/*.test.ts', contracts: 'test/contracts/**/*.test.ts', whole: 'test/{smoke,browser}/**/*.test.ts' };
 /** How many programs the tests of a file may start, with those that these start in turn; one that is not here starts none. The one budget: their number is the same on every machine, and a busy one stretches the clock and the processor time alike. */
-const PROGRAMS_MOST = { 'test/smoke/programs.test.ts': 2, 'test/smoke/tools.test.ts': 9 };
+const PROGRAMS_MOST = { 'test/smoke/programs.test.ts': 2, 'test/smoke/kept.test.ts': 16, 'test/smoke/tools.test.ts': 10 };
 /** Tests that may be skipped, as 'the name of the test': 'why, and who allowed it'. */
 const MAY_SKIP = {};
 /** The ports that are real in every world. */
@@ -151,7 +153,7 @@ if (stood.length) console.log(`stood still, for time or for a program: ${stood.m
 if (wall > IDLE_COUNTS_FROM_MS) console.log(`idle: ${Math.round(Math.max(0, 1 - busy / (wall * Math.min(jobs, done.length))) * 100)}% of the ${Math.min(jobs, done.length)} places it took`);
 
 const list = new URL('planted-faults.mjs', import.meta.url);
-const planted = existsSync(list) && !inCopy ? Object.values(await import(list)).flat() : [];
+const { APPLICATION = [], LAW = [] } = existsSync(list) && !inCopy ? await import(list) : {};
 const programsMost = files.filter((file) => !notRun.includes(file)).reduce((sum, file) => sum + (PROGRAMS_MOST[file] ?? 0), 0);
 const faults = [
   tests.length === 0 && 'no test ran',
@@ -163,7 +165,7 @@ const faults = [
   ...Object.entries(still).map(([file, some]) => ({ file, ms: some.reduce((so, one) => so + one.stood, 0), longest: some.toSorted((a, b) => b.stood - a.stood)[0].name })).filter(({ ms }) => ms >= WAITS_FROM_MS)
     .map(({ file, ms, longest }) => `the tests of ${file} stood still for ${seconds(ms)}, "${longest}" the longest; a limit or a pause in the code they run is handed in, like the clock`),
   ...done.flatMap(({ left, files: those }) => left.map((one) => `a program was left running by ${those.join(', ')}: ${one}`)),
-  ...planted.map((fault) => [fault.what, lostIn(root, fault)]).filter(([, lost]) => lost).map(([what, lost]) => `the planted fault "${what}" plants nothing: ${lost}`),
+  ...[...APPLICATION, ...LAW].map((fault) => [fault.what, lostIn(root, fault)]).filter(([, lost]) => lost).map(([what, lost]) => `the planted fault "${what}" plants nothing: ${lost}`),
 ].filter(Boolean);
 for (const fault of faults) console.log(`FAULT ${fault}`);
 console.log(`REPORT Real: ${real.join(', ') || 'nothing'}. ${tests.length} tests, ${failed.length} failed, ${skipped.length} skipped${notRun.length ? `, ${notRun.length} files not run` : ''}, ${seconds(wall)}, ${seconds(busy)} of processor time${programs ? ' without the programs' : ''}`);

@@ -15,3 +15,10 @@ function contract(side: string, make: () => Clock) {
 
 contract('simulated', () => heldClock('2031-03-10T09:00:00.000Z'));
 contract('real', systemClock);
+
+test('real clock: goes on with the clock of the machine', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2031-03-10T09:00:00.000Z') });
+  const clock = systemClock();
+  t.mock.timers.tick(1000);
+  assert.equal(clock.now(), '2031-03-10T09:00:01.000Z');
+});

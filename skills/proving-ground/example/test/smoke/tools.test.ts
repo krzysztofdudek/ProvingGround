@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
-import { appendFile, copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { appendFile, copyFile, mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test, { type TestContext } from 'node:test';
 import { finished } from '../driver/program.ts';
 
 /** A project of a few lines with the tools of this one. */
-async function project(t: TestContext, files: Record<string, string>) {
+async function project(t: TestContext, files: Record<string, string>, given: Record<string, string> = {}) {
   const place = await mkdtemp(join(tmpdir(), 'tools-'));
   t.after(() => rm(place, { recursive: true }));
   const tools = new URL('../', import.meta.url);
@@ -15,7 +15,7 @@ async function project(t: TestContext, files: Record<string, string>) {
     await writeFile(join(place, path), text);
   }
   for (const name of await readdir(tools)) if (name.endsWith('.mjs') && name !== 'planted-faults.mjs') await copyFile(new URL(name, tools), join(place, 'test', name));
-  return { place, run: (tool: string, ...args: string[]) => finished(place, join(place, 'scratch'), `test/${tool}`, ...args) };
+  return { place, run: (tool: string, ...args: string[]) => finished(place, join(place, 'scratch'), given, `test/${tool}`, ...args) };
 }
 const testOf = (name: string, imports: string, body: string) => `import assert from 'node:assert/strict';\nimport test from 'node:test';\n${imports}\ntest('${name}', () => { ${body} });\n`;
 
@@ -47,20 +47,23 @@ export const APPLICATION = [
 });
 
 test('a caught fault is kept for another command too, when no shell hides what it starts', async (t) => {
+  const given = { LIMIT: '3', OTHER: 'nobody named it' };
   const { place, run } = await project(t, {
     'src/most.ts': 'export const most = 3;\n',
     'src/price.ts': "import { most } from './most.ts';\nexport const priceOf = (days: number) => Math.min(days, most);\n",
-    'test/price.test.ts': testOf('a price has a limit', "import { execFileSync } from 'node:child_process';\nimport { priceOf } from '../src/price.ts';", "execFileSync('git', ['--version']); assert.equal(priceOf(9), 3);"),
-    'test/planted-faults.mjs': `export const APPLICATION = [{ what: 'no limit', at: 'src/price.ts', swap: ['Math.min(days, most)', 'days'], tests: ['test/price.test.ts'], by: '' }];\n`,
-  });
-  const kept = join(place, 'test/kept.mjs');
-  await writeFile(kept, (await readFile(kept, 'utf8')).replace('READS_NOTHING = {}', "READS_NOTHING = { git: 'asked for its version alone' }"));
-  const planted = async (command: string) => / caught, (\d planted now)/.exec((await run('planted.mjs', '--tests', command)).said)?.[1];
+    'test/price.test.ts': testOf('a price has a limit', "import { execFileSync } from 'node:child_process';\nimport { priceOf } from '../src/price.ts';", "execFileSync('git', ['--version']); assert.ok(process.env.LIMIT && !process.env.OTHER); assert.equal(priceOf(9), 3);"),
+    'test/planted-faults.mjs': `export const READS_NOTHING = { git: 'asked for its version alone' };
+export const ENVIRONMENT = ['LIMIT'];
+export const APPLICATION = [{ what: 'no limit', at: 'src/price.ts', swap: ['Math.min(days, most)', 'days'], tests: ['test/price.test.ts'] }];\n`,
+  }, given);
+  const planted = async (command: string) => { const { said } = await run('planted.mjs', '--tests', command); return [/ caught, (\d planted now)/.exec(said)?.[1], .../because (.+)/.exec(said)?.slice(1) ?? []].join(', '); };
   const [plain, behindAShell] = ['node --test {files}', 'true && node --test {files}'];
   assert.equal(await planted(plain), '1 planted now');
   assert.equal(await planted(plain), '0 planted now');
-  assert.equal(await planted(behindAShell), '1 planted now');
+  assert.match(await planted(behindAShell), /^1 planted now, a shell/);
   await appendFile(join(place, 'src/most.ts'), '\n');
+  assert.equal(await planted(plain), '1 planted now');
+  given.LIMIT = '4';
   assert.equal(await planted(plain), '1 planted now');
 });
 

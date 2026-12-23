@@ -4,7 +4,7 @@
 //                                             while everything that run rested on is the same (kept.mjs)
 //   node test/planted.mjs --again             before a release: all of them anew
 //   node test/planted.mjs --from <file>       a list from somebody who knows neither the tests nor the law, written like
-//                                             planted-faults.mjs; with `by: ''` whatever goes red has caught it
+//                                             planted-faults.mjs
 //   … <part of a path>                        only the faults planted there
 //   … --law                                   only those of the law, where test/run.mjs does not run the tests
 //   … --tests '<command>'                     only those of the application, against another way to run the tests: a faster
@@ -17,12 +17,14 @@
 // It ends with 0 when every fault was caught, with 3 when it found a gap, and with 1 when it could not judge.
 import { spawn, spawnSync } from 'node:child_process';
 import { appendFileSync, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { availableParallelism, tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { availableParallelism, hostname, tmpdir } from 'node:os';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { hash, lawRestsOn, printOf, stateIn, testsRestOn } from './kept.mjs';
+import { hash, importsOf, isTool, lawRestsOn, printOf, stateIn, testsRestOn } from './kept.mjs';
 import { filesOf, holding, lostIn } from './places.mjs';
 import { linesOf, watchedBy } from './watch.mjs';
+
+if (process.env.NODE_TEST_CONTEXT) throw new Error('a test runner took this program for a test; keep it in a folder that the runner does not search, such as tools/');
 
 /** A fault can make the code run for ever. It is cut after this many times the untouched run, and that counts as caught. */
 const CUT_AFTER = 5;
@@ -30,6 +32,7 @@ const CUT_LEAST_MS = 20_000;
 /** So many answers are kept, for all the branches of the project together. */
 const KEPT_MOST = 5000;
 
+const RUNNER = `${basename(import.meta.dirname)}/run.mjs`;
 const root = realpathSync(fileURLToPath(new URL('../', import.meta.url)));
 const given = process.argv.slice(2);
 const valueOf = (name) => { const at = given.indexOf(name); return at < 0 ? undefined : given.splice(at, 2)[1]; };
@@ -39,7 +42,14 @@ const jobs = Number(valueOf('--jobs')) || Math.max(1, Math.floor(availableParall
 const seen = /^node [\w\s./:=,{}@-]+$/.test(other ?? '');
 const [lawOnly, again] = [given.includes('--law'), given.includes('--again')];
 const where = given.find((one) => !one.startsWith('--')) ?? '';
-const { APPLICATION = [], LAW = [] } = await import(from ? pathToFileURL(resolve(from)) : './planted-faults.mjs');
+const mine = existsSync(new URL('planted-faults.mjs', import.meta.url)) ? await import('./planted-faults.mjs') : {};
+const { APPLICATION: named = [], LAW = [] } = from ? await import(pathToFileURL(resolve(from))) : mine;
+/** Only the law has clean cases. A fault of the application that names no test is caught by whatever goes red. */
+const APPLICATION = named.map((fault) => ({ by: '', ...fault }));
+const { READS_NOTHING = {}, ENVIRONMENT = [] } = mine;
+/** All that a run gets of the environment. Its values are a part of the fingerprint, except PATH: which programs it found is written down by the run. */
+const NAMES = ['PATH', 'HOME', 'SystemRoot', 'ComSpec', 'PATHEXT', 'USERPROFILE', 'APPDATA', 'LOCALAPPDATA', ...ENVIRONMENT];
+const GIVEN = Object.fromEntries(NAMES.filter((name) => process.env[name] !== undefined).map((name) => [name, process.env[name]]));
 
 const copies = [];
 const running = new Set();
@@ -54,7 +64,7 @@ function run(command, args, cwd, { shell = false, limit, env } = {}) {
   const TMPDIR = scratchOf(cwd);
   rmSync(logOf(cwd), { force: true });
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { cwd, shell, detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, LAWCHECK_BASE: '', PLANTED: logOf(cwd), TMPDIR, TMP: TMPDIR, TEMP: TMPDIR, ...env } });
+    const child = spawn(command, args, { cwd, shell, detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe'], env: { ...GIVEN, LAWCHECK_BASE: '', PLANTED: logOf(cwd), TMPDIR, TMP: TMPDIR, TEMP: TMPDIR, ...env } });
     running.add(child);
     let [out, bad, cut] = ['', '', false];
     const timer = limit && setTimeout(() => { cut = true; end(child); }, limit);
@@ -107,20 +117,28 @@ function plant(folder, { at, add, swap, drop, files = {}, rename, within }) {
   return () => { for (const [path, text] of before) write(path, text); };
 }
 
-/** The machine and the programs an answer was given with. The list of kept answers can be shared by several machines. */
-const WITH = `${process.platform} ${process.version} lawcheck ${asked('lawcheck', '--version')?.trim()} ${other ?? ''}`;
+/** The machine, the programs and the environment an answer was given with. */
+const WITH = JSON.stringify([process.platform, process.arch, hostname(), Intl.DateTimeFormat().resolvedOptions().timeZone, process.version, asked('lawcheck', '--version')?.trim(), other, { ...GIVEN, PATH: undefined }, READS_NOTHING]);
 const KEPT = keptIn ? resolve(keptIn) : join(asked('git', 'rev-parse', '--path-format=absolute', '--git-common-dir')?.trim() ?? tmpdir(), 'planted-caught.jsonl');
 const keptLines = existsSync(KEPT) ? linesOf(readFileSync(KEPT, 'utf8')) : [];
 if (keptLines.length > KEPT_MOST) writeFileSync(KEPT, keptLines.slice(-KEPT_MOST / 2).map((line) => `${JSON.stringify(line)}\n`).join(''));
 const kept = Map.groupBy(keptLines, ({ fault }) => fault);
 const stateOfRoot = stateIn(root);
-/** What a fault rests on where that needs no run to know. */
-const knownRest = (fault) => LAW.includes(fault) ? lawRestsOn(fault, FILES, (path) => readFileSync(join(root, path), 'utf8')) : testsRestOn(fault, undefined, { files: FILES });
-const isKept = (fault) => !again && (!other || seen) && (kept.get(hash(JSON.stringify(fault))) ?? []).some(({ files, print }) => print === printOf(fault, files ?? knownRest(fault) ?? [], stateOfRoot, WITH));
+const imports = LAW.length ? await importsOf(root, FILES) : new Map();
+const restOfLaw = (fault) => lawRestsOn(fault, FILES, (path) => readFileSync(join(root, path), 'utf8'), imports);
+const isKept = (fault) => !again && (!other || seen) && (kept.get(hash(JSON.stringify(fault))) ?? []).some(({ files, print }) => print === printOf(fault, files ?? restOfLaw(fault), stateOfRoot, WITH));
+/** Why some answers are not kept, and for how many faults. */
+const unsure = new Map();
+/** What the tests did with no fault planted, and in which copy. A fault in a tool can spoil what its own run wrote down, so it is judged by this. */
+let calmRun;
+const linesIn = (folder) => existsSync(logOf(folder)) ? linesOf(readFileSync(logOf(folder), 'utf8')) : undefined;
 function keep(fault, folder, stateOf) {
-  const known = knownRest(fault);
-  const rest = known ?? testsRestOn(fault, existsSync(logOf(folder)) ? linesOf(readFileSync(logOf(folder), 'utf8')) : undefined, { folder, root, scratch: scratchOf(folder), files: FILES });
-  if (rest) appendFileSync(KEPT, `${JSON.stringify({ what: fault.what, fault: hash(JSON.stringify(fault)), print: printOf(fault, rest, stateOf, WITH), ...known ? {} : { files: rest } })}\n`);
+  const ofLaw = LAW.includes(fault);
+  const from = isTool(fault.at) ? calmRun : { folder, lines: linesIn(folder) };
+  const { rest, unsure: why } = ofLaw ? { rest: restOfLaw(fault) } : other && !seen ? { unsure: 'a shell runs the command, and nobody sees what that starts' }
+    : testsRestOn(fault, from.lines, { folder: from.folder, root, scratch: scratchOf(from.folder), files: FILES, harmless: READS_NOTHING });
+  if (why) unsure.set(why, (unsure.get(why) ?? 0) + 1);
+  else appendFileSync(KEPT, `${JSON.stringify({ what: fault.what, fault: hash(JSON.stringify(fault)), print: printOf(fault, rest, stateOf, WITH), ...ofLaw ? {} : { files: rest } })}\n`);
 }
 
 const findingsOf = (out) => JSON.parse(out).findings.map(({ rule, code: name, file, message }) => ({ name: rule ?? name, file, message, says: `${rule ?? name} ${file}: ${message}` }));
@@ -134,16 +152,16 @@ async function lawOf(folder, fault, limit) {
   if (!fault) old = found.map(({ says }) => says);
   const rest = [...old];
   const added = found.filter(({ says }) => { const at = rest.indexOf(says); if (at >= 0) rest.splice(at, 1); return at < 0; });
-  return { caught: added.some(({ name, file }) => (name === by || by === '') && file === seen), quiet: code === 0 && (!fault || added.length === 0), said: found.map(({ says }) => says).join('\n') };
+  return { who: added[0]?.says, caught: added.some(({ name, file }) => (name === by || by === '') && file === seen), quiet: code === 0 && (!fault || added.length === 0), said: found.map(({ says }) => says).join('\n') };
 }
 
 /** Without a fault it asks the tests that the `waiting` ones name. Caught by the net that was meant to: the part of the output that opens with FAILED or FAULT names it. */
 async function testsOf(folder, fault, limit, waiting) {
   const { by, tests = [] } = fault ?? { tests: waiting.every((one) => one.tests?.length) ? [...new Set(waiting.flatMap((one) => one.tests))] : [] };
   const command = other?.replace('{files}', tests.join(' '));
-  const { code, out, bad, cut } = seen ? await run(process.execPath, command.split(/\s+/).slice(1), folder, { limit, env: watchedBy(logOf(folder)) }) : other ? await run(command, [], folder, { shell: true, limit }) : await run(process.execPath, ['test/run.mjs', '--all', ...tests], folder, { limit });
+  const { code, out, bad, cut } = seen ? await run(process.execPath, command.split(/\s+/).slice(1), folder, { limit, env: watchedBy(logOf(folder)) }) : other ? await run(command, [], folder, { shell: true, limit }) : await run(process.execPath, [RUNNER, '--all', ...tests], folder, { limit });
   const named = Boolean(other) || out.split(/^(?=\S)/m).some((part) => /^(FAILED|FAULT) /.test(part) && part.includes(by));
-  return { caught: cut || (code !== 0 && named), quiet: code === 0, cut, said: `asked: ${tests.join(', ') || 'every test'}\n${out}${bad}` };
+  return { who: /^(?:FAILED|FAULT) (.+)/m.exec(out)?.[1], caught: cut || (code !== 0 && named), quiet: code === 0, cut, said: `asked: ${tests.join(', ') || 'every test'}\n${out}${bad}` };
 }
 
 const began = performance.now();
@@ -157,7 +175,8 @@ async function trial(title, all, judge) {
   const started = performance.now();
   const calm = await judge(first, undefined, undefined, faults);
   const limit = Math.max(CUT_LEAST_MS, CUT_AFTER * (performance.now() - started));
-  if (!calm.quiet) { total.unjudged += faults.length; console.log(`${title}: red on the project as it is, so no planted fault can prove anything\n${calm.said}`); return; }
+  if (!calm.quiet) { total.unjudged += faults.length; console.log(`${title}: red on the project as it is, so no planted fault can prove anything. Of the environment it gets ${Object.keys(GIVEN).join(', ')}; ENVIRONMENT names what else it needs\n${calm.said}`); return; }
+  calmRun = { folder: first, lines: linesIn(first) };
   const waiting = [...faults];
   await Promise.all([first, ...rest].map(async (folder) => {
     const stateOf = stateIn(folder);
@@ -165,14 +184,15 @@ async function trial(title, all, judge) {
       const lost = lostIn(folder, fault);
       if (lost) { total.unjudged += 1; console.log(`  LOST   ${fault.what}\n         plants nothing: ${lost}`); continue; }
       const mend = plant(folder, fault);
-      const { caught, quiet, cut, said } = await judge(folder, fault, limit);
+      const { who, caught, quiet, cut, said } = await judge(folder, fault, limit);
       mend();
       total.planted += 1;
       const right = fault.by === undefined ? quiet : caught;
       total[right ? 'caught' : 'gaps'] += 1;
       // What was only cut may have been slow, so nobody can say that it is caught again.
-      if (right && !cut && (!other || seen)) keep(fault, folder, stateOf);
-      console.log(`  ${right ? cut ? 'cut   ' : 'caught' : 'GAP   '} ${fault.what}${fault.by && !other ? `  (${fault.by})` : ''}${cut ? `  still running after ${Math.round(limit / 1000)} s` : ''}`);
+      if (right && !cut) keep(fault, folder, stateOf);
+      if (cut) unsure.set('it was cut', (unsure.get('it was cut') ?? 0) + 1);
+      console.log(`  ${right ? cut ? 'cut   ' : 'caught' : 'GAP   '} ${fault.what}${fault.by && !other ? `  (${fault.by})` : right && who ? `  (${who})` : ''}${cut ? `  still running after ${Math.round(limit / 1000)} s` : ''}`);
       if (!right) console.log(said.split('\n').filter(Boolean).slice(0, 12).join('\n').replace(/^/gm, '         '));
     }
   }));
@@ -187,6 +207,8 @@ const [law, application] = [other ? [] : here(LAW), lawOnly ? [] : here(APPLICAT
 if (!law.length && !application.length && since === undefined) { total.unjudged += 1; console.log(`no fault is planted in ${where || 'this project'}`); }
 await trial('The law', law, lawOf);
 await trial(other ? `The tests, run as ${other}` : 'The tests', application, testsOf);
+if (other) console.log(`The command got ${Object.keys(GIVEN).join(', ')} of the environment and nothing else; ENVIRONMENT names what it needs besides`);
+for (const [why, count] of unsure) console.log(`Not kept, so planted again the next time: ${count}, because ${why}`);
 if (total.gaps) console.log('A gap is what this run is for: give it a test or a rule. Do not take the fault away.');
 console.log(`REPORT planted faults: ${total.caught + total.kept} of ${law.length + application.length} caught, ${total.planted} planted now and ${total.kept} kept, for nothing they rest on has changed; ${total.gaps} gaps${total.unjudged ? `, ${total.unjudged} NOT JUDGED` : ''}; ${((performance.now() - began) / 1000).toFixed(1)} s`);
 process.exitCode = total.unjudged ? 1 : total.gaps ? 3 : 0;
