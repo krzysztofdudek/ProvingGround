@@ -47,11 +47,12 @@ export const APPLICATION = [
 });
 
 test('a caught fault is kept for another command too, when no shell hides what it starts', async (t) => {
-  const given = { LIMIT: '3', OTHER: 'nobody named it' };
+  const given = { LIMIT: '3', OTHER: 'nobody named it', NODE_OPTIONS: '--no-deprecation' };
   const { place, run } = await project(t, {
     'src/most.ts': 'export const most = 3;\n',
     'src/price.ts': "import { most } from './most.ts';\nexport const priceOf = (days: number) => Math.min(days, most);\n",
-    'test/price.test.ts': testOf('a price has a limit', "import { execFileSync } from 'node:child_process';\nimport { priceOf } from '../src/price.ts';", "execFileSync('git', ['--version']); assert.ok(process.env.LIMIT && !process.env.OTHER); assert.equal(priceOf(9), 3);"),
+    'test/price.test.ts': testOf('a price has a limit', "import { execFileSync } from 'node:child_process';\nimport { priceOf } from '../src/price.ts';", "execFileSync('git', ['--version']); assert.ok(process.env.LIMIT && !process.env.OTHER && !process.env.NODE_OPTIONS?.includes('deprecation')); assert.equal(priceOf(9), 3);"),
+    'test/setup.mjs': '',
     'test/planted-faults.mjs': `export const READS_NOTHING = { git: 'asked for its version alone' };
 export const ENVIRONMENT = ['LIMIT'];
 export const APPLICATION = [{ what: 'no limit', at: 'src/price.ts', swap: ['Math.min(days, most)', 'days'], tests: ['test/price.test.ts'] }];\n`,
@@ -61,6 +62,7 @@ export const APPLICATION = [{ what: 'no limit', at: 'src/price.ts', swap: ['Math
   assert.equal(await planted(plain), '1 planted now');
   assert.equal(await planted(plain), '0 planted now');
   assert.match(await planted(behindAShell), /^1 planted now, a shell/);
+  assert.match(await planted('node --test --test-global-setup=./test/setup.mjs {files}'), /^1 planted now, nobody sees what --test-global-setup/);
   await appendFile(join(place, 'src/most.ts'), '\n');
   assert.equal(await planted(plain), '1 planted now');
   given.LIMIT = '4';

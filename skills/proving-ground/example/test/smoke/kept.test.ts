@@ -31,8 +31,11 @@ const REACHED: Record<string, { does: string; args?: string[]; rests?: string[];
   'a module of Node that is got past the import': { does: "process.getBuiltinModule('node:sqlite');", unsure: /node:sqlite/ },
   'a service that something else started': { does: "import net from 'node:net'; net.connect(1).on('error', () => {});", unsure: /did not start, at 1$/ },
   'a program that is not Node': { does: "import { spawnSync } from 'node:child_process'; spawnSync('git', ['--version']);", unsure: /git --version/ },
+  'a shell that turns into Node': { does: "import { spawnSync } from 'node:child_process'; spawnSync('sh', ['-c', 'exec node -e 0']);", unsure: /"sh -c exec/ },
+  'Node behind a shell': { does: "import { spawnSync } from 'node:child_process'; spawnSync('node -e 0', { shell: true });", unsure: /"sh -c node -e 0"/ },
   'a thread without the watch': { does: "import { Worker } from 'node:worker_threads'; new Worker('1', { eval: true, env: {} });", unsure: /thread/ },
   'a file outside the project': { does: "import { existsSync } from 'node:fs'; existsSync('/nowhere/else');", unsure: /\/nowhere\/else, outside/ },
+  'a module that is not there yet': { does: "await import('../lib/later.js').catch(() => {});", unsure: /later\.js, which is not there/ },
   'a function of the disk that is not known': { does: "import { statfsSync } from 'node:fs'; statfsSync('.');", unsure: /fs\.statfs/ },
   'an option of Node that is not known': { does: '', args: ['--require=./lib/first.cjs'], unsure: /--require/ },
 };
@@ -85,4 +88,15 @@ test('a fault of the law rests on its rule and all that the rule imports, or on 
   assert.deepEqual(restOf('one', 'src/a.py'), everything);
   const state = stateIn(folder);
   assert.notEqual(state('src/c.ts'), state('src/b.ts'));
+});
+
+test('what git ignores is no part of a fingerprint, because no copy has it', async (t) => {
+  const { folder, files } = await project(t, { 'src/a.ts': '', 'src/deep/b.ts': '' });
+  const { stateIn } = await tool('kept');
+  const paths = ['', 'src', 'src/a.ts', 'dist', 'dist/a.js', 'package.json'];
+  const copy = paths.map(stateIn(folder));
+  await mkdir(join(folder, 'dist'));
+  await writeFile(join(folder, 'dist/a.js'), '');
+  assert.deepEqual(paths.map(stateIn(folder, files)), copy);
+  assert.notEqual(stateIn(folder, [...files, 'dist/a.js'])(''), copy[0]);
 });

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 /** Every file of a folder, if it is there, without what git, npm and Lawcheck keep for themselves. */
 export const filesOf = (folder, below = '') => !existsSync(join(folder, below)) ? [] : readdirSync(join(folder, below), { withFileTypes: true }).flatMap((one) => {
-  const path = join(below, one.name);
+  const path = below ? `${below}/${one.name}` : one.name;
   if (['node_modules', '.git', '.local'].includes(one.name)) return [];
   return one.isDirectory() ? filesOf(folder, path) : [path];
 });

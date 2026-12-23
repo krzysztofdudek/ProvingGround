@@ -38,8 +38,12 @@ const given = process.argv.slice(2);
 const valueOf = (name) => { const at = given.indexOf(name); return at < 0 ? undefined : given.splice(at, 2)[1]; };
 const [other, since, from, keptIn] = ['--tests', '--since', '--from', '--kept'].map(valueOf);
 const jobs = Number(valueOf('--jobs')) || Math.max(1, Math.floor(availableParallelism() / 2));
+/** The parent of `node --test` is not watched, so of the options that it may get only those are known that read nothing in it. */
+const OPTIONS = /^(-C|--(test|test-(name-pattern|skip-pattern|only|concurrency|timeout|isolation|force-exit|shard)|import|conditions|no-warnings|enable-source-maps|experimental-(strip|transform)-types))(=|$)/;
+const words = (other ?? '').split(/\s+/).slice(1);
+const strange = words[0]?.startsWith('-') ? words.find((one) => one.startsWith('-') && !OPTIONS.test(one)) : undefined;
 /** One Node program and no shell around it, so that everything it starts and reads is written down. */
-const seen = /^node [\w\s./:=,{}@-]+$/.test(other ?? '');
+const seen = /^node [\w\s./:=,{}@-]+$/.test(other ?? '') && !strange;
 const [lawOnly, again] = [given.includes('--law'), given.includes('--again')];
 const where = given.find((one) => !one.startsWith('--')) ?? '';
 const mine = existsSync(new URL('planted-faults.mjs', import.meta.url)) ? await import('./planted-faults.mjs') : {};
@@ -123,7 +127,7 @@ const KEPT = keptIn ? resolve(keptIn) : join(asked('git', 'rev-parse', '--path-f
 const keptLines = existsSync(KEPT) ? linesOf(readFileSync(KEPT, 'utf8')) : [];
 if (keptLines.length > KEPT_MOST) writeFileSync(KEPT, keptLines.slice(-KEPT_MOST / 2).map((line) => `${JSON.stringify(line)}\n`).join(''));
 const kept = Map.groupBy(keptLines, ({ fault }) => fault);
-const stateOfRoot = stateIn(root);
+const stateOfRoot = stateIn(root, FILES);
 const imports = LAW.length ? await importsOf(root, FILES) : new Map();
 const restOfLaw = (fault) => lawRestsOn(fault, FILES, (path) => readFileSync(join(root, path), 'utf8'), imports);
 const isKept = (fault) => !again && (!other || seen) && (kept.get(hash(JSON.stringify(fault))) ?? []).some(({ files, print }) => print === printOf(fault, files ?? restOfLaw(fault), stateOfRoot, WITH));
@@ -135,7 +139,7 @@ const linesIn = (folder) => existsSync(logOf(folder)) ? linesOf(readFileSync(log
 function keep(fault, folder, stateOf) {
   const ofLaw = LAW.includes(fault);
   const from = isTool(fault.at) ? calmRun : { folder, lines: linesIn(folder) };
-  const { rest, unsure: why } = ofLaw ? { rest: restOfLaw(fault) } : other && !seen ? { unsure: 'a shell runs the command, and nobody sees what that starts' }
+  const { rest, unsure: why } = ofLaw ? { rest: restOfLaw(fault) } : other && !seen ? { unsure: strange ? `nobody sees what ${strange} makes Node read` : 'a shell runs the command, and nobody sees what that starts' }
     : testsRestOn(fault, from.lines, { folder: from.folder, root, scratch: scratchOf(from.folder), files: FILES, harmless: READS_NOTHING });
   if (why) unsure.set(why, (unsure.get(why) ?? 0) + 1);
   else appendFileSync(KEPT, `${JSON.stringify({ what: fault.what, fault: hash(JSON.stringify(fault)), print: printOf(fault, rest, stateOf, WITH), ...ofLaw ? {} : { files: rest } })}\n`);
@@ -159,7 +163,7 @@ async function lawOf(folder, fault, limit) {
 async function testsOf(folder, fault, limit, waiting) {
   const { by, tests = [] } = fault ?? { tests: waiting.every((one) => one.tests?.length) ? [...new Set(waiting.flatMap((one) => one.tests))] : [] };
   const command = other?.replace('{files}', tests.join(' '));
-  const { code, out, bad, cut } = seen ? await run(process.execPath, command.split(/\s+/).slice(1), folder, { limit, env: watchedBy(logOf(folder)) }) : other ? await run(command, [], folder, { shell: true, limit }) : await run(process.execPath, [RUNNER, '--all', ...tests], folder, { limit });
+  const { code, out, bad, cut } = seen ? await run(process.execPath, command.split(/\s+/).slice(1), folder, { limit, env: watchedBy(logOf(folder), GIVEN.NODE_OPTIONS ?? '') }) : other ? await run(command, [], folder, { shell: true, limit }) : await run(process.execPath, [RUNNER, '--all', ...tests], folder, { limit });
   const named = Boolean(other) || out.split(/^(?=\S)/m).some((part) => /^(FAILED|FAULT) /.test(part) && part.includes(by));
   return { who: /^(?:FAILED|FAULT) (.+)/m.exec(out)?.[1], caught: cut || (code !== 0 && named), quiet: code === 0, cut, said: `asked: ${tests.join(', ') || 'every test'}\n${out}${bad}` };
 }

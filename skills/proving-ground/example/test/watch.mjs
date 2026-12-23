@@ -26,7 +26,7 @@ const OPTIONS = new RegExp(`^(--(${[
 ].join('|')})|-[eCp]|-pe)(=|$)`);
 
 /** What a program needs in its environment to be watched. */
-export const watchedBy = (file) => ({ WATCHED: file, NODE_OPTIONS: `${(process.env.NODE_OPTIONS ?? '').replaceAll(LOADS, '')} ${LOADS}`.trim() });
+export const watchedBy = (file, options = process.env.NODE_OPTIONS ?? '') => ({ WATCHED: file, NODE_OPTIONS: `${options.replaceAll(LOADS, '')} ${LOADS}`.trim() });
 const LOADS = `--import=${import.meta.url}`;
 export const linesOf = (text) => text.split('\n').flatMap((line) => { try { return [JSON.parse(line)]; } catch { /* the last line of a program that was cut */ return []; } });
 
@@ -46,7 +46,7 @@ function watch(file) {
   // These two never say which process it was, so nobody can tell whether it was watched.
   for (const name of ['execFileSync', 'execSync']) { const real = child[name]; child[name] = (...all) => { begin([all[0], ...Array.isArray(all[1]) ? all[1] : []].join(' ')); return real(...all); }; }
   const real = child.spawnSync;
-  child.spawnSync = (...all) => { const out = real(...all); begin([all[0], ...Array.isArray(all[1]) ? all[1] : []].join(' '), out.pid); return out; };
+  child.spawnSync = (...all) => { const out = real(...all); begin([...all.at(-1)?.shell ? ['sh -c'] : [], all[0], ...Array.isArray(all[1]) ? all[1] : []].join(' '), out.pid); return out; };
   threads.Worker = class Worker extends threads.Worker { constructor(...all) { super(...all); say({ thread: `${process.pid}.${this.threadId}` }); } };
 
   const [realOf, namesIn] = [realpathSync.native, readdirSync];
@@ -87,7 +87,7 @@ function watch(file) {
     resolve: (name, context, next) => {
       // A name without its ending finds the first file that fits, so it rests on which files there are.
       if (/^\.{0,2}(\/|$)/.test(name) && !extname(name) && context.parentURL?.startsWith('file:')) note(dirname(resolve(dirname(fileURLToPath(context.parentURL)), name)));
-      return next(name, context);
+      try { return next(name, context); } catch (error) { unsure(`the module ${name}, which is not there`); throw error; }
     },
     load: (url, context, next) => {
       if (url.startsWith('file:')) note(fileURLToPath(url));
@@ -102,7 +102,7 @@ function watch(file) {
   around(process, 'getBuiltinModule', loads);
   around(process, 'loadEnvFile', (path = '.env') => note(pathOf(path)));
   for (const name of ['dlopen', 'execve', 'binding', '_linkedBinding']) around(process, name, () => unsure(name === 'dlopen' ? 'an add-on that is no JavaScript' : `process.${name}`));
-  around(modules, 'register', () => unsure('module.register'));
+  for (const name of ['register', 'findPackageJSON']) around(modules, name, () => unsure(`module.${name}`));
 
   // A service that this run started itself is a part of it. Any other can answer something else tomorrow.
   around(net.Server.prototype, 'listen', function () { this.once('listening', () => { const at = this.address(); say({ opened: String(at?.port ?? at) }); }); });
@@ -120,7 +120,7 @@ function watch(file) {
   syncBuiltinESMExports();
 }
 
-// `import.meta.main` is younger than Node 24.2.
+// `import.meta.main` came with Node 24.2.
 if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const place = mkdtempSync(join(tmpdir(), 'watched-'));
   const log = join(place, 'log');

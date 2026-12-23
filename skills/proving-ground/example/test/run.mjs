@@ -22,7 +22,7 @@ if (process.env.NODE_TEST_CONTEXT) throw new Error('a test runner took this prog
 /** The tests in memory, the contracts, and those that need something real. */
 const FILES = { memory: 'test/behaviour/**/*.test.ts', contracts: 'test/contracts/**/*.test.ts', whole: 'test/{smoke,browser}/**/*.test.ts' };
 /** How many programs the tests of a file may start, with those that these start in turn; one that is not here starts none. The one budget: their number is the same on every machine, and a busy one stretches the clock and the processor time alike. */
-const PROGRAMS_MOST = { 'test/smoke/programs.test.ts': 2, 'test/smoke/kept.test.ts': 16, 'test/smoke/tools.test.ts': 10 };
+const PROGRAMS_MOST = { 'test/smoke/programs.test.ts': 2, 'test/smoke/kept.test.ts': 19, 'test/smoke/tools.test.ts': 11 };
 /** Tests that may be skipped, as 'the name of the test': 'why, and who allowed it'. */
 const MAY_SKIP = {};
 /** The ports that are real in every world. */

@@ -11,10 +11,17 @@ import { filesOf } from './places.mjs';
 
 export const hash = (text) => createHash('sha256').update(text).digest('hex').slice(0, 16);
 
-/** What stands at a path of the project: the bytes of a file and whether it may be run, the names in a folder, or nothing. */
-export function stateIn(folder) {
+/**
+ * What stands at a path of the project: the bytes of a file and whether it may be run, the names in a folder, or nothing. With
+ * `files` it says of the project itself what a copy with only these files says: no run has seen a build or a setting that git ignores.
+ */
+export function stateIn(folder, files) {
   const known = new Map();
   const look = (path) => {
+    if (files && !/(^|\/)node_modules(\/|$)/.test(path) && !files.some((one) => path === one || path.startsWith(`${one}/`))) {
+      const below = files.filter((one) => (!path || one.startsWith(`${path}/`)) && !/(^|\/)(node_modules|\.git|\.local)\//.test(one));
+      return below.length ? hash(below.sort().join('\n')) : 'nothing';
+    }
     const link = lstatSync(join(folder, path), { throwIfNoEntry: false })?.isSymbolicLink() ? `link to ${readlinkSync(join(folder, path))} ` : '';
     const there = statSync(join(folder, path), { throwIfNoEntry: false });
     if (!there) return `${link}nothing`;
@@ -38,7 +45,8 @@ export function testsRestOn({ at = '', tests = [] }, lines, { folder, root, scra
   const all = (key) => lines.flatMap((line) => line[key] ?? []);
   const [watched, opened] = [new Set(all('watched')), new Set(all('opened'))];
   const said = ({ started }) => `${started.replace(/^\S*[\\/]/, '').replace(/^(\S+)\.exe\b/i, '$1')} `;
-  const hidden = lines.find((line) => 'started' in line && !watched.has(line.pid) && !Object.entries(harmless).some(([name, why]) => why?.trim() && said(line).startsWith(`${name} `)));
+  // A shell can turn into Node and keep its number, so a watched process says nothing about what started it.
+  const hidden = lines.find((line) => 'started' in line && !(watched.has(line.pid) && /^node /.test(said(line))) && !Object.entries(harmless).some(([name, why]) => why?.trim() && said(line).startsWith(`${name} `)));
   const unsure = all('unsure')[0]
     ?? (hidden && `nobody sees what "${said(hidden).trim().slice(0, 60)}" reads; READS_NOTHING names the harmless ones`)
     ?? all('thread').filter((one) => !watched.has(one)).map(() => 'a thread that was not watched')[0]

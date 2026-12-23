@@ -185,7 +185,13 @@ export const APPLICATION = [
   { what: 'a file of values for the environment goes unseen', at: 'test/watch.mjs', swap: ["(path = '.env') => note(pathOf(path))", '() => {}'], tests: [KEPT], by: 'what a run reaches' },
   { what: 'a command may start as many programs as it likes', at: 'test/watch.mjs', swap: ['status || Number(count > most)', 'status ?? 1'], tests: [KEPT], by: 'a command that starts more' },
   { what: 'a fault that names no test counts as a clean case', at: 'test/planted.mjs', swap: ["({ by: '', ...fault })", '({ ...fault })'], tests: [TOOLS], by: 'a caught fault is kept for another' },
+  { what: 'a shell that turns into Node counts as watched', at: 'test/kept.mjs', swap: ['!(watched.has(line.pid) && /^node /.test(said(line)))', '!watched.has(line.pid)'], tests: [KEPT], by: 'what a run reaches' },
+  { what: 'Node behind a shell counts as watched', at: 'test/watch.mjs', swap: ["...all.at(-1)?.shell ? ['sh -c'] : [], ", ''], tests: [KEPT], by: 'what a run reaches' },
+  { what: 'an option that only the parent of the tests reads is taken for known', at: 'test/planted.mjs', swap: [' && !strange', ''], tests: [TOOLS], by: 'a caught fault is kept for another' },
+  { what: 'the options in the environment reach the tests unnamed', at: 'test/planted.mjs', swap: [", GIVEN.NODE_OPTIONS ?? ''", ''], tests: [TOOLS], by: 'a caught fault is kept for another' },
+  { what: 'a build that git ignores is a part of the fingerprint', at: 'test/kept.mjs', swap: ['if (files && ', 'if (!files && '], tests: [KEPT], by: 'what git ignores' },
   // What the author found by the same rule: nothing is kept that is not known.
+  { what: 'a module that is not there yet is not noted', at: 'test/watch.mjs', swap: ['unsure(`the module ${name}, which is not there`); ', ''], tests: [KEPT], by: 'what a run reaches' },
   { what: 'a link in the scratch folder hides the project behind it', at: 'test/watch.mjs', swap: ['try { note(realOf(path)); }', 'try { realOf(path); }'], tests: [KEPT], by: 'what a run reaches' },
   { what: 'a function of the disk that nobody knows goes unseen', at: 'test/watch.mjs', swap: ['return () => unsure(`fs.${name}`);', 'return () => {};'], tests: [KEPT], by: 'what a run reaches' },
   { what: 'a service that the run did not start counts as known', at: 'test/kept.mjs', swap: ["all('asked').filter((one) => !opened.has(one))", "all('asked').filter(() => false)"], tests: [KEPT], by: 'what a run reaches' },
