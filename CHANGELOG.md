@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 (YYYY-MM-DD)
+## 0.3.0 (2026-12-27)
 
 ### Before you upgrade
 
