@@ -6,9 +6,9 @@ A skill for coding agents. It sets up a project so that its tests never wait, an
 
 I often tell an agent to make the tests five or ten times faster. It usually manages, because it cuts silly things. I keep meeting the same four:
 
-- **Everything starts anew.** The tests of [Minions](https://github.com/krzysztofdudek/Minions) started a new program for each command. With the same code run inside the tests, 15 minutes became 9. In [Lawcheck](https://github.com/krzysztofdudek/Lawcheck), 219 tests of the whole program take 435 seconds. 182 tests of its parts take 15.
+- **Everything starts anew.** The tests of one of my tools started a new program for each command. With the same code run inside the tests, 15 minutes became 9. In [Lawcheck](https://github.com/krzysztofdudek/Lawcheck), 219 tests of the whole program take 435 seconds. 182 tests of its parts take 15.
 - **Work is done twice.** [Image Studio](https://github.com/krzysztofdudek/ImageStudio) made the same 13 test files about 45 times in one run.
-- **The machine stands idle.** Minions split its tests between machines by file position. One machine worked 34 minutes and another 20.
+- **The machine stands idle.** Another run split its tests between machines by file position. One machine worked 34 minutes and another 20.
 - **The test sleeps.** One file in Image Studio paused 20 times for 0.3 seconds.
 
 With this skill the agent builds the project so that these are hard to write, and a check stops the usual ones.
