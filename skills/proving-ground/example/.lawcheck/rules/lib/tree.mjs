@@ -7,8 +7,8 @@ export const child = (node, field) => node.children.find((one) => one.field === 
 export const textIn = (file) => (node) => node ? file.text.slice(node.start, node.end) : '';
 
 /**
- * Every module a file names, with its line. Read from the tree, because Lawcheck 0.1.0 reports no use for an import
- * written with `node:`. A name that is not a plain string comes back as null.
+ * Every module a file names, with its line. Read from the tree, because a use that leaves the repository has no
+ * module name. A name that is not a plain string comes back as null.
  */
 export async function sourcesOf(file) {
   const { root } = await file.tree();

@@ -10,15 +10,15 @@ Every screen in every state, drawn in seconds by the views that ship. Shape a ne
 2. Size, light or dark, language and the hour are handed in.
 3. Movement stands still on order: at its start, in the middle, at its end.
 
-In an old application free only the screen you change: hand it the state that it fetches now.
+In an old application first answer the calls of its views from saved answers: the real screen then runs unchanged. Free a view only where that fails, and only the screen you change.
 
 ## Build it
 
 **A small program of its own,** `sim/gallery/`: the views with their styles, letters and words, and the core on its simulated outside. No engine, packaging or signing. If it takes minutes, find what it still drags in.
 
-**One command** opens it, with a switch for each choice. With a folder it writes a picture of each state there, outside the repository.
+**One command** opens it, with a switch for each choice. With a folder it writes a picture of each state there, outside the repository. The picture holds the whole page, also what lies below the edge of the window.
 
-**A state is a name and the moves that lead to it** in a world ([simulator.md](simulator.md)), so the application can really reach it:
+**A state is a name and the moves that lead to it,** in a world ([simulator.md](simulator.md)) and on the screen itself, such as opening a menu, so the application can really reach it:
 
 ```ts
 export const STATES: Record<string, (world: World) => Promise<unknown>> = {
@@ -27,7 +27,7 @@ export const STATES: Record<string, (world: World) => Promise<unknown>> = {
 };
 ```
 
-`hold` shows what lies between two states, such as loading. When the core runs in another process, save what it sends for each state; the batch asks it again and compares. Without a simulator write the state as data.
+`hold` shows what lies between two states, such as loading. When the core runs in another process, save what it sends for each state; the batch asks it again and compares, without what differs in every run: ids, times, paths. A request that waits for news is answered at once. Without a simulator write the state as data.
 
 **Which states:** empty, loading, one, full, refused, failed; the shortest and the longest words; everything open at once; what floats, in the middle and at each edge and corner. Those that strain are drawn in every size, light and dark.
 
@@ -43,7 +43,7 @@ The example's law has the type `gallery`; another law gets it first, alone. The 
 
 ## Change a look
 
-1. **Change the real views on a branch.** What the core cannot do yet is a state written by hand, named `sketch …`. Moves replace it before the branch goes in.
+1. **Change the real views on a branch.** What the core cannot do yet is a state written by hand, named `sketch …`. Moves replace it before the branch goes in. Show the owner the sketch before you build on.
 2. **Draw all states twice,** from the commit you started from and from yours, on one machine. Lay each pair side by side, those that differ first. One commit drawn twice must first agree with itself.
 3. **Open every pair that differs.** One you did not mean to change is a fault.
 4. **Somebody who did not build it judges,** a fresh agent or a person. Give the pairs and this, not your reasons:
@@ -53,7 +53,7 @@ The example's law has the type `gallery`; another law gets it first, alone. The 
    If you can start nobody, ask whoever gave you the work.
 5. **Whether it is beautiful the owner says,** in the open gallery.
 
-What is found later comes back as a state here, or as a test in memory. **The real device** is only for its keyboard, its own windows, touch, a second screen and the screen reader.
+What is found later comes back as a state here, or as a test in memory. **The gallery does not prove** that the application starts, gets over a failed or cut answer, or is right again after a move: that is for the tests. **The real device** is only for its keyboard, its own windows, touch, a second screen and the screen reader.
 
 When the gallery stands, put this into `AGENTS.md` or `CLAUDE.md`:
 

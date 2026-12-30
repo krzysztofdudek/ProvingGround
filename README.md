@@ -148,6 +148,6 @@ What I did not see:
 - What remembers the planted faults looks at your files, the command, and the versions of Node.js and Lawcheck. It does not see another computer, a changed setting, or an installed package that differs from the lock file. `--again` plants them all anyway.
 - It is no library. Each project writes its own simulator.
 - The part about exploring agents is a method in text. The example has no driver for them.
-- The gallery comes from my work on one desktop application. No agent has built one from this text yet. The example has one small screen and no gallery.
+- I have tried the gallery on one screen of one web application and am building one for a native application by it. A phone and a terminal I have not tried.
 
 [MIT](LICENSE). Made by [Krzysztof Dudek](https://github.com/krzysztofdudek).
