@@ -107,6 +107,11 @@ types:
     paths: ["sim/main.ts"]
     rules: [invented-only]
     may_use: [door, simulator, world, real-sets]
+  gallery:
+    about: Every screen in every state, drawn alone.
+    paths: ["sim/gallery/**"]
+    rules: [time-and-chance-through-ports, invented-only]
+    may_use: [screen-state, screen, simulator, world, gallery]
   simulator:
     about: Opens a world, moves it, writes its journal and holds it to its invariants.
     paths: ["sim/*.ts", "!sim/{pace,real-sets,real-only,main}.ts"]

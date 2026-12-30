@@ -32,6 +32,8 @@ If the line is missing, the skill tells the agent to add it and to let you know.
 - **They are expensive.** On one day they took a fifth of the processor time of all my projects. So while the agent builds, it plants only the faults that its change touches. The whole set runs once for a batch of changes. After that nothing is planted until a file changes.
 - **An agent catches its own faults too easily.** In one project the law caught all 81 faults that its author had thought of, and none of the 10 from a stranger, who looked in other places. The skill has the order to give to a second agent that has not seen the tests.
 
+**With a new look** it works on your real screens. It builds a gallery, a small program that shows them in every state and leaves out the rest of the application. The agent changes them there on a branch, and puts every state before and after side by side. Somebody who did not build the change judges the pictures, and you look at the open gallery. There is no mock-up in HTML to keep up to date.
+
 **In a new project** it sets up three things, and asks you where to stop:
 
 - **An application that runs with nothing real behind it.** The disk, the network, the clock and other people's services sit behind ports. Each port has a real side and a simulated side, and one set of tests runs on both.
@@ -116,10 +118,11 @@ Ask your agent for what you want, for example:
 - "Plant faults in this project. What do its tests miss?"
 - "Set up a simulator for this project, so I can click through a demo."
 - "Start this project so that we can test it in invented worlds."
+- "Show me this screen in every state, and change it there. Use proving-ground."
 
 ## How I tried it
 
-I gave 0.2.0 and this version the same requests. The project was invented: a small command-line tool for a village apple press, with 29 tests. Sonnet 5.6 at low effort did the work, in English. Each session was one request. I tried a draft first, and then the final text. After that I reworded only the part "Report", about what the agent writes where, and no session has seen the new words.
+I gave 0.2.0 and 0.3.0 the same requests. The project was invented: a small command-line tool for a village apple press, with 29 tests. Sonnet 5.6 at low effort did the work, in English. Each session was one request. I tried a draft first, and then the final text. After that I reworded only the part "Report", about what the agent writes where, and no session has seen the new words. I have not repeated this with 0.4.0.
 
 What I saw:
 
@@ -145,5 +148,6 @@ What I did not see:
 - What remembers the planted faults looks at your files, the command, and the versions of Node.js and Lawcheck. It does not see another computer, a changed setting, or an installed package that differs from the lock file. `--again` plants them all anyway.
 - It is no library. Each project writes its own simulator.
 - The part about exploring agents is a method in text. The example has no driver for them.
+- The gallery comes from my work on one desktop application. No agent has built one from this text yet. The example has one small screen and no gallery.
 
 [MIT](LICENSE). Made by [Krzysztof Dudek](https://github.com/krzysztofdudek).

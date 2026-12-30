@@ -4,15 +4,14 @@ Both are the simulator, slower. They need a world and its moves first ([simulato
 
 ## The demo
 
-`node sim/main.ts demo` opens a world in the browser. It is the same application behind the same door. On the way out the simulator adds the controls that move time, and shows what left the application, such as the messages it would have sent.
+`node sim/main.ts demo` opens a world in the browser. On the way out the simulator adds the controls that move time, and shows what left the application, such as the messages it would have sent.
 
-- Start it in the middle of a life: something late, something open, something just done. An empty first screen shows nothing.
-- People may get it with the product, to try it. Then it is a program of its own that writes only to folders of its own.
-- It is done when a person can click through a rich world and move its time.
+- Start it in the middle of a life: something late, something open, something just done. An empty first screen shows nothing. All states at once are the [gallery](gallery.md).
+- Given to people with the product, it is a program of its own that writes only to its own folders.
 
 ## Clickers
 
-Clickers are agents that use the application as people do, each in a world of its own. They look for what nobody thought to write a test for. They never run before a commit, and they never replace the owner's own click through the demo.
+Agents that use the application as people do, each in a world of its own, and look for what nobody thought to test. They never run before a commit, and they never replace the owner's own click through the demo.
 
 **Each gets**
 

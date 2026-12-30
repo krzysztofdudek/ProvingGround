@@ -1,6 +1,6 @@
 # Tests
 
-How to make a slow suite fast, when to plant faults and what to do with a red test stand in [SKILL.md](../SKILL.md). This page has the rest.
+Slow suites, planted faults and red tests stand in [SKILL.md](../SKILL.md).
 
 ## Waiting nobody wrote into the test
 
@@ -15,7 +15,7 @@ A limit that ends what hangs belongs to the runner alone. It lies far above any 
 
 **A flaky test that will not fail for you:** run it twenty times, half of them on a busy machine. Then force each race you suspect: hold one side, or answer late. When nothing shows it, keep the whole output of the next red run, and say that the cause is not known. A second try, alone, may tell a race from a break. The run stays red.
 
-**Tests in one process** show what separate processes hid, such as state left behind by a neighbour. Those are findings.
+**Tests in one process** show what separate processes hid, such as state left behind by a neighbour.
 
 ## Where a test belongs
 
@@ -30,11 +30,11 @@ A limit that ends what hangs belongs to the runner alone. It lies far above any 
 
 A test that fits an upper row does not go into a lower one.
 
-**The batch** is the finished changes that go in together; it may be one. `node test/run.mjs --all` runs everything for it, the law included. Then each failed file runs on each change alone and goes back to the change it fails on. When it fails on every one, look at what they all stand on. When it passes on each, the changes disagree with each other.
+**The batch** is the finished changes that go in together; it may be one. `node test/run.mjs --all` runs everything for it, the law included. Then each failed file runs on each change alone and goes back to the change it fails on. Red on every one: look at what they all stand on. Green on each: the changes disagree.
 
 **Several operating systems:** each system you promise gets the batch, because many faults show on one only. A test that cannot run there is printed as skipped.
 
-**Looks.** Compare a drawing with a kept picture, and a layout as text: the box and the computed style of every element. Until two runs over the same code agree, the comparison says nothing.
+**Looks** are judged in the [gallery](gallery.md). A layout can also be compared as text: the box and the computed style of every element.
 
 ## What the runner expects
 
@@ -47,7 +47,7 @@ A test that fits an upper row does not go into a lower one.
 
 ## What is remembered
 
-`planted.mjs` and `proved.mjs` keep one fingerprint for a whole run that ended with 0. It holds every file that git knows, the new ones that it does not ignore, the lock file, the command, and the versions of Node and Lawcheck. While all of that is the same, nothing runs. When any of it has changed, everything does. A gap is never remembered, nor a run during which a file changed.
+`planted.mjs` and `proved.mjs` keep one fingerprint for a whole run that ended with 0. It holds every file that git knows, the new ones that it does not ignore, the lock file, the command, and the versions of Node and Lawcheck. While all of that is the same, nothing runs, else everything. A gap is never remembered, nor a run during which a file changed.
 
 - **Your own program** has to end with 0 only when every fault was caught. `proved.mjs` works alone, so a project can take that one file.
 - **Files that cannot matter,** such as documents: `CANNOT_MATTER` in `planted-faults.mjs`, or `--without '*.md'` for `proved.mjs`. Leave out nothing that a test or a rule reads.
@@ -57,7 +57,7 @@ The answers lie in the project's git folder, which all its working copies share.
 
 ## With a language model
 
-One kind of test cannot prove all three of these, so keep them apart.
+Keep these three apart.
 
 1. **The mechanics, with every commit.** The simulated model gives recorded or written answers. Bad ones belong there too: a wrong shape, a refusal, half an answer, a tool that does not exist, an answer that is too late.
 2. **The behaviour, in evals.** On the real model, on demand. Each case runs several times, and the result is a share, such as 9 of 10.
@@ -65,7 +65,7 @@ One kind of test cannot prove all three of these, so keep them apart.
 
 Rules for evals:
 
-- **The eval builds its turn with the production code:** the same prompt, tools and history. An eval with its own copy of the prompt measures the copy.
+- **The eval builds its turn with the production code:** the same prompt, tools and history.
 - **A result records** the commit, the day, the model that really answered (read it from the answer), the number of tries and the share. Once the prompt, the tools or the code that builds the turn has changed, it reads "not measured".
 - **A case that can never pass is a defect of the case.** Repair it or take it out.
 - **A strange real answer becomes a recorded one,** and from then on a test of the mechanics.

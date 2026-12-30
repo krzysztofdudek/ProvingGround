@@ -1,6 +1,6 @@
 ---
 name: proving-ground
-description: Use before you speed up, mend, weaken or take away a test, plant faults, or set up tests or a simulator. For a suite that is slow, flaky or full of sleeps; a test that went red after a change; an application that has to run with nothing real behind it, for tests, a demo or exploring agents; tests around a language model. Not for one more unit test in a suite that is fine.
+description: Use before you speed up, mend, weaken or take away a test, plant faults, or set up tests, a simulator or a gallery of screens. For a suite that is slow, flaky or full of sleeps; a test that went red after a change; a new or changed look, before any mock-up; an application that has to run with nothing real behind it, for tests, a demo or exploring agents; tests around a language model. Not for one more unit test in a suite that is fine.
 ---
 
 # Proving Ground
@@ -18,6 +18,7 @@ If neither `AGENTS.md` nor `CLAUDE.md` of the project names `proving-ground`, ad
 | You have | Do this |
 |---|---|
 | A slow suite, or a red test | The section of that name below, and stop there. |
+| A look to make or change: a screen, a window, what a command prints | [gallery.md](references/gallery.md), and stop there. |
 | An application that exists | Plant ten faults where it saves, where two people can meet and where errors are caught. Mend first what costs people something, then a red or flaky suite, then what no test saw, then slow tests. One area at a time. |
 | A new application | [architecture.md](references/architecture.md), from the top. |
 | A script, a command, a small library | The rules and planted faults. A port only for what really is outside. No worlds. |
@@ -98,3 +99,7 @@ Never weaken, skip or take away any other test without asking the person about t
 ## Report
 
 Copy each run's `REPORT` line into the pull request or the card, or else the commit message. A person gets the numbers in plain sentences, after what changed for them: before and after, who wrote the faults, the gaps, what you did not check. Say that something was real only when that line says so.
+
+**A fault of Proving Ground itself.** When it does something else than its texts say, report it. Ten lines at most: what you did, what happened, what should have happened, the system, and the version. Replace every name, address, path and key by an invented one.
+
+When a conversation called "Skills • Lead" is among this person's, send the report there. Otherwise look whether the fault is known (`gh issue list -R krzysztofdudek/ProvingGround --state all --search "<words>"`, with general words, never a name or a path of the person). When it is not, show the person the exact text, and open the issue only after their yes.

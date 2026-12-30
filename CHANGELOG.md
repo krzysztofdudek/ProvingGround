@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.0 (YYYY-MM-DD)
+
+### Added
+
+- A page about a gallery: a small program that shows your real screens in every state, without the rest of the application. The agent shapes a new look there and makes no mock-up. It compares all states before and after, and somebody who did not build the change judges them. The page covers web pages, Electron, native applications, phones and terminals.
+- The example's law has a type `gallery` for `sim/gallery/`. Copy it into your `law.yaml` if you want a gallery. Nothing else in your project has to change.
+
+### Changed
+
+- The skill also opens when you ask for a new or changed look.
+- The agent compares looks between two commits drawn on one computer. The skill used to tell it to keep a picture and compare with that.
+
 ## 0.3.0 (2026-12-27)
 
 ### Before you upgrade

@@ -1,6 +1,6 @@
 # Architecture and law
 
-The aim is one property: the whole application runs in one process with nothing real behind it. Then one simulator serves the tests, the demo and the agents that explore it.
+The aim is one property: the whole application runs in one process with nothing real behind it. Then one simulator serves the tests, the gallery, the demo and the clickers.
 
 ## A new application
 
@@ -9,7 +9,7 @@ Agree with the owner where to stop.
 1. **Architecture and law** (this page). Copy `.lawcheck/` and `sim/pace.ts` from the example too, and fit the values at the top of `run.mjs`.
 2. **Two sides for each port** (below), a contract that runs on both, a type check, and one run of the shipped program. *Enough for one user.*
 3. **A world and its tests** ([simulator.md](simulator.md), [tests.md](tests.md)). *Enough for most.*
-4. **On request:** [a demo, and clickers](demo-and-clickers.md), the agents that explore it; a few browser tests; evals of a language model ([tests.md](tests.md)).
+4. **On request:** [a gallery](gallery.md) of its screens; [a demo, and clickers](demo-and-clickers.md), the agents that explore it; a few browser tests; evals of a language model ([tests.md](tests.md)).
 
 ## The path says what a file is
 
@@ -21,29 +21,30 @@ Agree with the owner where to stop.
 | `src/*/ports/<port>.ts` | what is needed from outside, as a type; one per file | domain, ports |
 | `src/*/use-cases/` | one thing a person can do | domain, ports, use cases |
 | `src/*/screens/*.state.ts` | what a screen shows and allows, as data | domain, states |
-| `src/*/screens/` | draws the state, decides nothing | states, screens |
+| `src/*/screens/` | draws the state, gives back what was pressed, decides nothing | states, screens |
 | `src/*/adapters/<port>/` | the real side of one port | domain, ports, adapters |
 | `src/app.ts` | the composition: the application from the ports it is given | all of the above but screens and adapters |
 | `src/doors/` | how a call enters, such as HTTP | the composition, states, screens |
 | `src/main.ts` | the program that ships | the composition, doors, adapters |
 | `sim/ports/<area>/<port>.ts` | the simulated side of a port | domain, ports, the pace |
 | `sim/real-sets.ts`, `sim/real-only.ts` | the only files of the simulator that take a real adapter | the composition, adapters |
+| `sim/gallery/` | every screen in every state, drawn alone | states, screens, the simulator, worlds |
 
 ## What to hold on to
 
 - **A port at each thing that is outside,** and nowhere else: storage, network, other programs, a model, settings. It speaks the product's language (`addLoan`), never the tool's (`query`).
-- **Time and chance are outside too:** the clock, identifiers, random numbers, a limit, the pause before a second try. One `new Date()` in a use case is a test that waits or fails at midnight.
-- **What was settled before a wait is checked again after it.** A program reads something, waits for a disk or a person, and acts on what is no longer true. In one project this came back more often than any other fault. Hand what you settled to the step that acts, and let that step compare and refuse:
+- **Time and chance are outside too:** the clock, identifiers, random numbers, a limit, the pause before a second try. One `new Date()` in a use case fails a test at midnight.
+- **What was settled before a wait is checked again after it.** A program reads something, waits for a disk or a person, and acts on what is no longer true. Hand what you settled to the step that acts, and let that step compare and refuse:
 
   ```ts
   return await store.closeLoan(loan, clock.now()) === 'closed' ? done(loan) : refuse('tool-is-in');
   ```
 
-  A store that got only the tool's name ended a newer loan of somebody else. The test holds the wait, changes the thing, and releases.
+  The test holds the wait, changes the thing, and releases.
 - **A use case returns a result or a named refusal.** Then every exception is a fault, thrown as `fault('…')`, and only the door catches it.
 - **The composition is shared.** The shipped program and the simulator call the same `makeApp(ports)`. No port is optional and none has a default, because nobody hears of one that was left out.
 - **The application never asks whether it is simulated.** What differs is handed in.
-- **State apart from drawing.** What a screen shows and allows is data, checked in memory.
+- **State apart from drawing.** What a screen shows and allows is data, checked in memory. The [gallery](gallery.md) draws it alone.
 
 ## Work that starts by itself
 
@@ -63,7 +64,7 @@ The suite in `test/contracts/<area>/<port>.test.ts` runs as `contract('simulated
 
 ## The law
 
-The types guard the directions. Nine rules guard the rest. They catch the usual spellings, not a determined detour.
+The types guard the directions. Nine rules guard the rest.
 
 | Rule | Stops |
 |---|---|
