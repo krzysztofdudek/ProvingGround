@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.5.0 (2027-01-02)
+
+### Added
+
+- A page about a map: one text, made from your code, that says which places your product has and where each action leads. The agent proves it by a walk in the simulator, and compares it before and after a change. The page has a part for command-line tools and processes, which I have not tried.
+
+### Changed
+
+- Whoever judges the pictures of the gallery also reads the words and looks for sentences that contradict each other. After repairs somebody other than the builder opens the changed pictures again.
+- The agent also draws the gallery with real answers, when the screen shows what another program sends.
+- When many pictures differ on purpose, the agent makes the same change on the old side and compares again, to see that nothing else has moved.
+
+### Fixed
+
+- The gallery page told the agent to leave out the engine. The real core belongs in the gallery, on its simulated outside.
+- The gallery page asked for a new type in every law but the example's. A law that has room for a tool beside the tests needs none.
+
 ## 0.4.0 (2026-12-30)
 
 ### Added

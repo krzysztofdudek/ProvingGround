@@ -34,6 +34,13 @@ If the line is missing, the skill tells the agent to add it and to let you know.
 
 **With a new look** it works on your real screens. It builds a gallery, a small program that shows them in every state and leaves out the rest of the application. The agent changes them there on a branch, and puts every state before and after side by side. Somebody who did not build the change judges the pictures, and you look at the open gallery. There is no mock-up in HTML to keep up to date.
 
+**With a map** it looks up what your product has before it designs something new. Your code says, where a window or a button is written, which place it is or where it leads. A program walks these ways in the simulator and writes one text that agents read. I tried this on one web application:
+
+- The text names 158 places in about 4,900 tokens. The walk takes about 40 seconds on three cores.
+- It found about 30 buttons that opened something without saying so. After a merge of 53 commits it found the one place that no button led to any more.
+- It changed three things in the one design I have made with it.
+- It misses what only a person notices. A walk by hand found 17 unclear paths, and the map would have shown perhaps a third of them. That share is an estimate.
+
 **In a new project** it sets up three things, and asks you where to stop:
 
 - **An application that runs with nothing real behind it.** The disk, the network, the clock and other people's services sit behind ports. Each port has a real side and a simulated side, and one set of tests runs on both.
@@ -119,10 +126,11 @@ Ask your agent for what you want, for example:
 - "Set up a simulator for this project, so I can click through a demo."
 - "Start this project so that we can test it in invented worlds."
 - "Show me this screen in every state, and change it there. Use proving-ground."
+- "Make a map of this application, so that agents know what is there. Use proving-ground."
 
 ## How I tried it
 
-I gave 0.2.0 and 0.3.0 the same requests. The project was invented: a small command-line tool for a village apple press, with 29 tests. Sonnet 5.6 at low effort did the work, in English. Each session was one request. I tried a draft first, and then the final text. After that I reworded only the part "Report", about what the agent writes where, and no session has seen the new words. I have not repeated this with 0.4.0.
+I gave 0.2.0 and 0.3.0 the same requests. The project was invented: a small command-line tool for a village apple press, with 29 tests. Sonnet 5.6 at low effort did the work, in English. Each session was one request. I tried a draft first, and then the final text. After that I reworded only the part "Report", about what the agent writes where, and no session has seen the new words. I have not repeated this with 0.4.0 or 0.5.0.
 
 What I saw:
 
@@ -148,6 +156,7 @@ What I did not see:
 - What remembers the planted faults looks at your files, the command, and the versions of Node.js and Lawcheck. It does not see another computer, a changed setting, or an installed package that differs from the lock file. `--again` plants them all anyway.
 - It is no library. Each project writes its own simulator.
 - The part about exploring agents is a method in text. The example has no driver for them.
-- I have tried the gallery on one screen of one web application and am building one for a native application by it. A phone and a terminal I have not tried.
+- I have tried the gallery on two web applications and on a native one for macOS. A phone and a terminal I have not tried.
+- The page about the map was written after the trial, and no agent has built a map by it yet. For a command-line tool and for a process it is only thought out.
 
 [MIT](LICENSE). Made by [Krzysztof Dudek](https://github.com/krzysztofdudek).

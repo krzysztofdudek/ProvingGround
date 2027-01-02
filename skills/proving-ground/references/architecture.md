@@ -9,7 +9,7 @@ Agree with the owner where to stop.
 1. **Architecture and law** (this page). Copy `.lawcheck/` and `sim/pace.ts` from the example too, and fit the values at the top of `run.mjs`.
 2. **Two sides for each port** (below), a contract that runs on both, a type check, and one run of the shipped program. *Enough for one user.*
 3. **A world and its tests** ([simulator.md](simulator.md), [tests.md](tests.md)). *Enough for most.*
-4. **On request:** [a gallery](gallery.md) of its screens; [a demo, and clickers](demo-and-clickers.md), the agents that explore it; a few browser tests; evals of a language model ([tests.md](tests.md)).
+4. **On request:** [a gallery](gallery.md) of its screens; [a map](map.md) of its places; [a demo, and clickers](demo-and-clickers.md), the agents that explore it; a few browser tests; evals of a language model ([tests.md](tests.md)).
 
 ## The path says what a file is
 

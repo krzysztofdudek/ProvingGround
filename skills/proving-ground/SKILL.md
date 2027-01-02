@@ -1,6 +1,6 @@
 ---
 name: proving-ground
-description: Use before you speed up, mend, weaken or take away a test, plant faults, or set up tests, a simulator or a gallery of screens. For a suite that is slow, flaky or full of sleeps; a test that went red after a change; a new or changed look, before any mock-up; an application that has to run with nothing real behind it, for tests, a demo or exploring agents; tests around a language model. Not for one more unit test in a suite that is fine.
+description: Use before you speed up, mend, weaken or take away a test, plant faults, or set up tests, a simulator, a gallery of screens or a map of what a product has and where each action leads. For a suite that is slow, flaky or full of sleeps; a test that went red after a change; a new or changed look, before any mock-up; an application that has to run with nothing real behind it, for tests, a demo or exploring agents; tests around a language model. Not for one more unit test in a suite that is fine.
 ---
 
 # Proving Ground
@@ -19,6 +19,7 @@ If neither `AGENTS.md` nor `CLAUDE.md` of the project names `proving-ground`, ad
 |---|---|
 | A slow suite, or a red test | The section of that name below, and stop there. |
 | A look to make or change: a screen, a window, what a command prints | [gallery.md](references/gallery.md), and stop there. |
+| A product too big to know by heart, with designs to come | [map.md](references/map.md), and stop there. |
 | An application that exists | Plant ten faults where it saves, where two people can meet and where errors are caught. Mend first what costs people something, then a red or flaky suite, then what no test saw, then slow tests. One area at a time. |
 | A new application | [architecture.md](references/architecture.md), from the top. |
 | A script, a command, a small library | The rules and planted faults. A port only for what really is outside. No worlds. |
