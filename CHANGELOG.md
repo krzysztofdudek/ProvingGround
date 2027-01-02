@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.6.0 (2027-01-02)
+
+### For the agent that updates
+
+- **Why:** the line about the gallery in `AGENTS.md` or `CLAUDE.md` forbids every mock-up. The skill now allows a quick drawing for a conversation.
+- **Do:** in that line replace "never in a mock-up" with "never build from a mock-up".
+- **Only when:** the project has the line that begins "Before you change what people see, open the gallery".
+- **Restarts:** nothing.
+- **Check:** `grep -n "never in a mock-up" AGENTS.md CLAUDE.md` finds nothing.
+
+### Added
+
+- The gallery fails when a screen has no state at all, or none with as many things and as long names as you really have. A line with the reason lets a screen pass. The page also lists the other states to draw, from an empty screen to an open menu.
+- A program asks five questions of every state, such as whether words overlap or touch an edge. Distances come from one short scale, and the law refuses others.
+- The simulator takes each choice of each tool once to its finished result. A page and its server read one list of what may be sent.
+- A list of what the simulator cannot show, with the real run for each. A promise about privacy, money or loss is walked once from the real source to the end.
+- The simulated side of a program or service carries a saved real answer, with its day and version and with private words replaced.
+- Each run of a test or a script has its own home, settings, port, folder and limit on memory. It ends what it started, also after an error.
+- For a product with few places and many moments the map page suggests a table of moments.
+
+### Changed
+
+- Only whoever lands a batch writes the map anew. Written on branches, the file conflicted in nearly every merge. The page also says how to split a walk that takes too long.
+- A quick drawing may serve a conversation. Nothing is built from it.
+- Somebody who did not build a new gallery looks at every picture of it. Until now they saw only the pairs that differed.
+- The gallery is drawn in the browser engine that people use.
+- Speed is compared in pairs, old and new, on a quiet computer. A ratio of two times is no limit for a test either.
+- After a merge the agent compares the number of tests with the run before.
+
+### Fixed
+
+- The example's tests handed your real home folder to the programs they start.
+
+### Removed
+
+- The advice to ask again, with each batch, for the answers saved for the gallery. The contract compares them now.
+
 ## 0.5.0 (2027-01-02)
 
 ### Added

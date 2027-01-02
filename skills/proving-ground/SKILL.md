@@ -22,7 +22,7 @@ If neither `AGENTS.md` nor `CLAUDE.md` of the project names `proving-ground`, ad
 | A product too big to know by heart, with designs to come | [map.md](references/map.md), and stop there. |
 | An application that exists | Plant ten faults where it saves, where two people can meet and where errors are caught. Mend first what costs people something, then a red or flaky suite, then what no test saw, then slow tests. One area at a time. |
 | A new application | [architecture.md](references/architecture.md), from the top. |
-| A script, a command, a small library | The rules and planted faults. A port only for what really is outside. No worlds. |
+| A script, a command, a small library | The rules and planted faults. A port only for what is outside. |
 
 ## Make a slow suite fast
 
@@ -43,19 +43,19 @@ If neither `AGENTS.md` nor `CLAUDE.md` of the project names `proving-ground`, ad
 2. with the same code called inside the test, the disk and the tools still real;
 3. with one real thing less at a time, the slowest first.
 
-**Stop when the seconds and the started programs are both down.** Measure both again and compare them with step 1. Fewer seconds with as many programs is not the end.
+**Stop when the seconds and the started programs are both down.** Measure both, old and new in pairs, on a quiet computer. Fewer seconds with as many programs is not the end.
 
-Step 2 needs one door, often there already: a function that takes the arguments, environment, folder, input, output and ports, and gives back the exit code. The shipped program and the tests call it, and one switch runs the tests both ways.
+Step 2 needs one door: a function that takes the arguments, environment, folder, input, output and ports, and gives back the exit code. The shipped program and the tests call it; one switch runs both ways.
 
-**4. Prove that nothing got weaker.** Plant a few faults of your own, the same against the old way and the new: `node test/planted.mjs --tests '<command>'`. The new way catches all that the old one caught and is green twenty times in a row. One more goes into the lines around the door. Only the slow way can catch it, so the slow way stays in the batch.
+**4. Prove that nothing got weaker.** Plant a few faults of your own, the same against the old way and the new: `node test/planted.mjs --tests '<command>'`. The new way catches all that the old one caught and is green twenty times in a row. One more goes around the door. Only the slow way can catch it, so it stays in the batch.
 
-**5. Keep it fast** with a limit on started programs: `PROGRAMS_MOST` in `test/run.mjs`, or `node test/watch.mjs --most <n> <the test command>`. Never with a limit in seconds, not even of the processor.
+**5. Keep it fast** with a limit on started programs: `PROGRAMS_MOST` in `test/run.mjs`, or `node test/watch.mjs --most <n> <the test command>`. Never with a limit in time, nor a ratio of two times: count the work.
 
-**Stop here.** Call nobody in to plant faults. What the suite misses is another question: one sentence to the owner at most.
+**Stop here.** What the suite misses: one sentence to the owner at most.
 
 ## Planted faults
 
-Break a copy of the project, one fault at a time, and see whether a test or the law notices. It costs more than any test, so plant only this:
+Break a copy of the project, one fault at a time, and see whether a test or the law notices. Plant only this:
 
 | When | What runs |
 |---|---|
@@ -66,7 +66,7 @@ Break a copy of the project, one fault at a time, and see whether a test or the 
 
 `planted.mjs` plants the list in `planted-faults.mjs`. With another runner than `test/run.mjs` add `--tests '<command>'`. **A project with its own program for this** keeps it, and runs `node test/proved.mjs -- <its command>`, which remembers too ([tests.md](references/tests.md)).
 
-**Enough of your own** is one for each rule of the law, each promise a test guards and each line that joins two parts. After that, only a new kind.
+**Enough of your own** is one for each rule of the law, each promise a test guards and each line that joins two parts.
 
 **A few from somebody else are worth more than dozens of yours.** When an area's tests or law are new, give the code and this order to a fresh agent or person who sees no test, law or list of yours:
 
@@ -82,7 +82,7 @@ For each gap write the test or the rule, and move the fault into `planted-faults
 2. **Otherwise the code is wrong.** Mend it.
 3. **Red only sometimes:** find what it races with ([tests.md](references/tests.md)). A longer limit hides it.
 
-Never weaken, skip or take away any other test without asking the person about the behaviour: "Two people can now borrow the same drill. Should they?" Until they answer, the test stays red and that change stays out of the batch. Go on with the rest.
+Never weaken, skip or take away any other test without asking the person about the behaviour: "Two people can now borrow the same drill. Should they?" Until they answer, the test stays red and that change out of the batch. Go on with the rest.
 
 ## Rules for every test
 
@@ -90,6 +90,7 @@ Never weaken, skip or take away any other test without asking the person about t
 2. **Check behaviour in memory, in one process.** Start a program, a browser or a database only to check that thing itself.
 3. **While you build, run what your change touches,** what failed last first. Everything runs once for a batch.
 4. **A bug gets its test first,** seen red on the old code.
+5. **Nothing of the person's is touched.** Each run, a script's too, has its own home, settings, port, folder and limit on memory, and ends what it started, also on errors.
 
 ## Ask the owner first
 

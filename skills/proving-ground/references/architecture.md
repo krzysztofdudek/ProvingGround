@@ -1,6 +1,6 @@
 # Architecture and law
 
-The aim is one property: the whole application runs in one process with nothing real behind it. Then one simulator serves the tests, the gallery, the demo and the clickers.
+The aim is one property: the whole application runs in one process with nothing real behind it. Then one simulator serves all the rest.
 
 ## A new application
 
@@ -13,7 +13,7 @@ Agree with the owner where to stop.
 
 ## The path says what a file is
 
-`example/.lawcheck/law.yaml` holds this table as a law. `*` is a feature area. A new area is a new folder and changes nothing in the law.
+`example/.lawcheck/law.yaml` holds this table as a law. `*` is a feature area. A new area changes nothing in the law.
 
 | Path | What it is | May use |
 |---|---|---|
@@ -33,7 +33,7 @@ Agree with the owner where to stop.
 ## What to hold on to
 
 - **A port at each thing that is outside,** and nowhere else: storage, network, other programs, a model, settings. It speaks the product's language (`addLoan`), never the tool's (`query`).
-- **Time and chance are outside too:** the clock, identifiers, random numbers, a limit, the pause before a second try. One `new Date()` in a use case fails a test at midnight.
+- **Time and chance are outside too:** the clock, identifiers, random numbers, a limit, the pause before a second try.
 - **What was settled before a wait is checked again after it.** A program reads something, waits for a disk or a person, and acts on what is no longer true. Hand what you settled to the step that acts, and let that step compare and refuse:
 
   ```ts
@@ -42,7 +42,7 @@ Agree with the owner where to stop.
 
   The test holds the wait, changes the thing, and releases.
 - **A use case returns a result or a named refusal.** Then every exception is a fault, thrown as `fault('…')`, and only the door catches it.
-- **The composition is shared.** The shipped program and the simulator call the same `makeApp(ports)`. No port is optional and none has a default, because nobody hears of one that was left out.
+- **The composition is shared.** The shipped program and the simulator call the same `makeApp(ports)`. No port is optional or has a default.
 - **The application never asks whether it is simulated.** What differs is handed in.
 - **State apart from drawing.** What a screen shows and allows is data, checked in memory. The [gallery](gallery.md) draws it alone.
 
@@ -52,15 +52,15 @@ A reminder at six goes through the clock port: `at(moment, ring)`. The compositi
 
 ## Two sides, one contract
 
-The suite in `test/contracts/<area>/<port>.test.ts` runs as `contract('simulated', …)` with every run and as `contract('real', …)` with the batch, in a scratch place. When the real thing surprises you, write the case into the contract, see the simulated side fail, then teach it. Put in a damaged file and a write that stops halfway: an adapter that reads a damaged file as an empty one passes everything else.
+The suite in `test/contracts/<area>/<port>.test.ts` runs as `contract('simulated', …)` with every run and as `contract('real', …)` with the batch, in a scratch place. When the real thing surprises you, write the case into the contract, see the simulated side fail, then teach it. The simulated side of a program or service carries a saved real answer with its day and version, private words replaced, and the contract compares the two. Put in a damaged file and a write that stops halfway: an adapter that takes a damaged file for an empty one passes everything else, then overwrites it. It must refuse.
 
 - **The contract stands where the fake stands.** One fake for a disk and a network together drops their adapters out of the simulator. Then the contract runs on that whole part, built by the factory that ships.
 - **A service on the network:** a small server on this machine proves the adapter against what you believe the service says. The same contract against the provider's test account proves the belief: `contract('provider', …)`, run only by `node test/run.mjs --provider`.
 - **A large program with a state of its own,** such as version control: narrow the port to the questions the product asks, never `run(arguments)`.
-- **Two programs of yours** meet in a file of example messages that the tests of both read and write.
+- **Two programs of yours, or a page and its server,** meet in one list of all that one may send and the other takes. Both read it, and a test sends each entry.
 - **No simulated side** for what is local, quick, always answers the same and is thrown away after the test. Put it on the `REAL_ONLY` list in `allowed.mjs`, and take it in through `sim/real-only.ts`.
 
-**Run a type check beside the law.** A simulated side that lacks a method of its port passes the law and every test that does not call it.
+**Run a type check beside the law.** It finds what a simulated side lacks.
 
 ## The law
 

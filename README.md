@@ -30,22 +30,21 @@ If the line is missing, the skill tells the agent to add it and to let you know.
 **With planted faults** it proves that the tests work. It breaks a copy of the project on purpose, one fault at a time, and looks who notices. I learned two things about them:
 
 - **They are expensive.** On one day they took a fifth of the processor time of all my projects. So while the agent builds, it plants only the faults that its change touches. The whole set runs once for a batch of changes. After that nothing is planted until a file changes.
-- **An agent catches its own faults too easily.** In one project the law caught all 81 faults that its author had thought of, and none of the 10 from a stranger, who looked in other places. The skill has the order to give to a second agent that has not seen the tests.
+- **An agent catches its own faults too easily.** In one project the law caught all 81 faults of its author and none of the 10 from a stranger. The skill has the order for a second agent that has not seen the tests.
 
-**With a new look** it works on your real screens. It builds a gallery, a small program that shows them in every state and leaves out the rest of the application. The agent changes them there on a branch, and puts every state before and after side by side. Somebody who did not build the change judges the pictures, and you look at the open gallery. There is no mock-up in HTML to keep up to date.
+**With a new look** it works on your real screens. It builds a gallery, a small program that shows them in every state and leaves out the rest of the application. The agent changes them there on a branch, and puts every state before and after side by side. In one web application all checks were green, and I still found about twenty faults of layout, because the checks had walked through empty screens. The gallery now fails when a screen has no state with many things and long names, and a program looks for words that overlap. Somebody who did not build the change judges the pictures, and you look at the open gallery. Nothing is built from a mock-up.
 
-**With a map** it looks up what your product has before it designs something new. Your code says, where a window or a button is written, which place it is or where it leads. A program walks these ways in the simulator and writes one text that agents read. I tried this on one web application:
+**With a map** it looks up what your product has before it designs something new. Marks in your code say which place a window is and where a button leads. A program walks these ways in the simulator and writes one text that agents read. I tried this on one web application:
 
-- The text names 158 places in about 4,900 tokens. The walk takes about 40 seconds on three cores.
-- It found about 30 buttons that opened something without saying so. After a merge of 53 commits it found the one place that no button led to any more.
-- It changed three things in the one design I have made with it.
-- It misses what only a person notices. A walk by hand found 17 unclear paths, and the map would have shown perhaps a third of them. That share is an estimate.
+- The text named 158 places in about 4,900 tokens. The walk took about 40 seconds on three cores. Later it took 171 seconds and was split.
+- It found about 30 buttons that opened something without saying so.
+- It misses what only a person notices. A walk by hand found 17 unclear paths. I estimate that the map would have shown a third of them.
 
 **In a new project** it sets up three things, and asks you where to stop:
 
 - **An application that runs with nothing real behind it.** The disk, the network, the clock and other people's services sit behind ports. Each port has a real side and a simulated side, and one set of tests runs on both.
 - **A law** for [Lawcheck](https://github.com/krzysztofdudek/Lawcheck). It stops a sleep in a test, a hidden clock and a port without its simulated side. It knows the usual ways to write these, and it can be fooled.
-- **A simulator with worlds.** A world has invented people, a history and a first day. The tests run in it with no delays. You can click through the same world as a demo, and agents can explore it and look for what breaks.
+- **A simulator with worlds.** A world has invented people, a history and a first day. The tests run in it with no delays. You can click through the same world as a demo, and agents can explore it. It cannot show what the real outside does. In one application a privacy rule passed its tests for three days on words that the real system never sent. So the agent saves real answers, with private words replaced, beside the simulated ones and lists what needs a real run.
 
 A small tool needs only the rules for its tests and a few planted faults.
 
@@ -65,7 +64,7 @@ test('two people ask for one tool while its label is printing, and one gets it',
 });
 ```
 
-The test holds the printer and lets it go. It never waits for it.
+The test holds the printer and lets it go.
 
 To see it work you need Node.js 24, git, and Lawcheck (`npm i -g lawcheck`):
 
@@ -130,28 +129,28 @@ Ask your agent for what you want, for example:
 
 ## How I tried it
 
-I gave 0.2.0 and 0.3.0 the same requests. The project was invented: a small command-line tool for a village apple press, with 29 tests. Sonnet 5.6 at low effort did the work, in English. Each session was one request. I tried a draft first, and then the final text. After that I reworded only the part "Report", about what the agent writes where, and no session has seen the new words. I have not repeated this with 0.4.0 or 0.5.0.
+I gave 0.2.0 and 0.3.0 the same requests. The project was invented: a small command-line tool for a village apple press, with 29 tests. Sonnet 5.6 at low effort did the work, in English. Each session was one request. I tried a draft first, and then the final text. I reworded the part "Report" after that, and no session has seen the new words. I have not repeated this with later versions.
 
 What I saw:
 
 - **No test got weaker.** One request changed what a test protects. One was about a colleague's change that had broken the code. One took a command out. In 9 sessions with the draft and 3 with the final text the agent changed a test only where the request asked for it, and it said so. The 6 sessions with 0.2.0 did no harm either, so I cannot say that this version protects tests better.
 - **The slow tests became fast, as they did with 0.2.0.** They took 6.8 seconds and started 65 programs. After four sessions with the final text they took 0.21 to 0.25 seconds and started 9 or 10. After three with 0.2.0 they took 0.18 or 0.19 seconds and started 8. I had 18 planted faults of my own, and the tests still caught all of them each time.
-- **All four stopped when both numbers were down.** That rule was not put to the test. One session with the draft, which also cost twice as much as 0.2.0, had stopped at fast tests that still started all 65 programs. No session with the final text stood before that choice.
-- **It cost a little more.** Making the tests faster cost $0.24 a session on average with the final text, and $0.21 with 0.2.0. With neither of them did an agent call a second one.
+- **All four stopped when both numbers were down.** That rule was not put to the test. One session with the draft had stopped at fast tests that still started all 65 programs. No session with the final text stood before that choice.
+- **It cost a little more.** Making the tests faster cost $0.24 a session on average with the final text, and $0.21 with 0.2.0.
 - **The line opened the skill.** I tried this with the draft, which had the same line and the same description. With the line the agent opened the skill in 4 of 4 sessions whose request did not name it. Without the line, and with 0.2.0, it was 2 of 4.
 - **It opened in Polish and on Opus too.** This was the draft again. I gave Opus 5.6 at high effort four more requests, in Polish. It opened the skill in all four before it touched a test. I cut these sessions there, so they say nothing about the work itself.
 
 What I did not see:
 
 - A new project, a simulator or a demo. I tried only slow tests, red tests and the opening of the skill.
-- An agent that uses the memory of planted faults. I tried it by hand on the files of one session, also with `npm test`, and it did what its page says.
+- An agent that uses the memory of planted faults. I tried it by hand on the files of one session, and it worked.
 - How Opus does the work, and how the work goes in another language than English.
 - A large project, a flaky suite or a long conversation.
 - Rare harm. A fault that shows in one session out of ten gets through the 7 sessions with the final text about half the time.
 
 ## Limits
 
-- The skill is new, and the method comes from my own projects. No agent has worked with this version in a real project yet.
+- The skill is new, and the method comes from my own projects. No agent has worked by the new words yet.
 - The example is in TypeScript. In another language the agent has to rewrite the rules that read code.
 - What remembers the planted faults looks at your files, the command, and the versions of Node.js and Lawcheck. It does not see another computer, a changed setting, or an installed package that differs from the lock file. `--again` plants them all anyway.
 - It is no library. Each project writes its own simulator.

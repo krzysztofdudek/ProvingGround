@@ -2,7 +2,7 @@
 
 Every place of a product and where each action leads, in one text that agents read before they design. It is generated from marks in the code, and a walk in the simulator proves them.
 
-**Not worth it** for a handful of places, or before there is a world to walk in ([simulator.md](simulator.md)). The marks are cheap, the program that reads and walks them is not.
+**Few places and many moments?** Write a table of moments instead: what each action means when. **Not worth it** before there is a world to walk in ([simulator.md](simulator.md)). The marks are cheap, the walker is not.
 
 ## The smallest form
 
@@ -18,33 +18,33 @@ Elsewhere use what the views can carry and a program can read.
 - What the code says already, as with `aria-controls`, needs no mark.
 - Read names from headings and buttons, without numbers and sample content.
 - Code that compares elements must not see the marks: in one application they cost the keyboard its focus.
-- Mark early: marks on long lines conflict in merges.
 
-**One command writes the text,** `docs/map.md`: a sorted line for each place, with what it is for and where it leads. After a merge make it anew, never mend it by hand. The same command prints one part in detail.
+**One command writes the text,** `docs/map.md`: a sorted line for each place, with what it is for and where it leads. Only whoever lands a batch makes it anew: written in branches, it conflicts in nearly every merge. The same command prints one part in detail.
 
 **A wish** is what a person wants, with the presses it takes: `put back a removed picture: menu, trash, put back (3)`. The program counts them.
 
 ## Prove it
 
-**The walk** starts from the worlds, and from the states of the [gallery](gallery.md) where there is one; never make a second list. It presses each way, looks whether the named place opened, then takes each wish. It reports
+**The walk** starts from the worlds, and from the states of the [gallery](gallery.md) where there is one. It presses each way, looks whether the named place opened, then takes each wish. It reports
 
 - a way that leads elsewhere, and what opened undeclared;
 - a place it never met;
 - a control without a name for a screen reader.
 
-Three traps:
+Two traps:
 
 - It presses only declared ways, or it deletes things.
 - It changes its world: take the shortest known path, and try failures again at the end.
-- Each tab needs its own storage.
 
-**The page watches itself** in the browser checks that run anyway: the simulator adds a few lines that report what opens without a declared way.
+**The page watches itself** in the browser checks that run anyway: the simulator reports what opens without a declared way.
 
 The walk runs with the batch, which fails when the text in the repository is out of date.
 
+**It grows into the longest check:** 171 seconds in one application. Split it by starting point, each part in a process and a world of its own. While you build, walk only the places you touch.
+
 ## Compare
 
-One command compares the map of the commit you started from with yours: places and ways that came or went, wishes that take more presses. Explain each difference or mend it. Leave out the names of buttons, which change with the content.
+One command compares the map of the commit you started from with yours: places and ways that came or went, wishes that take more presses. Leave out the names of buttons, which change with the content.
 
 ## What it does not tell
 
@@ -60,7 +60,6 @@ Thought out, not tried:
 | Way | the next command it prints | a handover |
 | Walk | each in a scratch folder: the next command exists and works | one invented case, all the way |
 | Wish, counted in | commands typed | handovers and waits |
-| Dead end | a next command that fails | a state nobody has to move on |
 
 ## When it stands
 

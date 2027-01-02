@@ -23,7 +23,7 @@ export const send = async (address: string, form: Record<string, string>) => (aw
 /** Runs a program of a project in `folder` to its end. Nothing of this run is in its environment, only what `given` adds. */
 export async function finished(folder: string, scratch: string, args: string[], given: Record<string, string>) {
   const { NODE_OPTIONS, NODE_TEST_CONTEXT, WATCHED, PLANTED, ...env } = process.env;
-  const program = spawn(process.execPath, args, { cwd: folder, env: { ...env, TMPDIR: scratch, TMP: scratch, TEMP: scratch, ...given }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const program = spawn(process.execPath, args, { cwd: folder, env: { ...env, HOME: scratch, USERPROFILE: scratch, TMPDIR: scratch, TMP: scratch, TEMP: scratch, ...given }, stdio: ['ignore', 'pipe', 'pipe'] });
   let said = '';
   for (const out of [program.stdout, program.stderr]) out.setEncoding('utf8').on('data', (part: string) => { said += part; });
   const [code] = await once(program, 'close') as [number | null];
